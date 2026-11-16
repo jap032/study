@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMDE KOREA | Make Your Own Brand.</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 모바일 대체 이미지 선로딩 (PC는 canvas로 그리므로 불필요) -->
+  <link rel="preload" as="image" href="images/main/mv_fallback_mo.jpg" media="(max-width: 991px)">
+</head>
+<body class="main">
+  <div id="wrapper">
+    <header id="header">
+      <div class="header-bottom">
+        <div class="max-inner">
+          <h1 class="logo">
+            <a href="#none" class="logo__link">
+              <span class="logo__mark">CMDE</span>
+              <span class="logo__sub">KOREA</span>
+            </a>
+          </h1>
+          <button type="button" class="mo-menu-btn" aria-label="메뉴 열기">
+            <span></span><span></span><span></span>
+          </button>
+          <nav class="gnb" aria-label="주 메뉴">
+            <ul class="depth1">
+              <li><a href="#none">COMPANY</a></li>
+              <li><a href="#none">PRODUCT</a></li>
+              <li><a href="#none">BUSINESS</a></li>
+              <li><a href="#none">CONTACT US</a></li>
+            </ul>
+          </nav>
+          <div class="lang">
+            <a href="#none" class="lang__link is-active" aria-current="true">KR</a>
+            <a href="#none" class="lang__link">EN</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="contents">
+      <!-- 01 메인 비주얼
+           상태 클래스 (JS가 .main-visual 에 부여)
+           - is-loading  : 로딩 전 (CSS 그라데이션 포스터 노출)
+           - is-ready    : canvas 첫 프레임 렌더 완료 → 페이드인
+           - is-fallback : canvas 미지원/에러 또는 모바일 → 대체 이미지
+           - is-static   : prefers-reduced-motion → 정지 프레임 1장 -->
+      <section class="main-section main-section01 main-visual is-loading" id="mainVisual" aria-labelledby="mainVisualTitle">
+        <div class="main-visual__bg" aria-hidden="true">
+          <div class="main-visual__poster"></div>
+          <picture class="main-visual__fallback">
+            <source media="(min-width: 992px)" srcset="images/main/mv_fallback_pc.jpg">
+            <img src="images/main/mv_fallback_mo.jpg" alt="" width="750" height="1500" loading="eager" decoding="async">
+          </picture>
+          <canvas class="main-visual__canvas"></canvas>
+        </div>
+
+        <div class="max-inner">
+          <div class="main-visual__txt">
+            <h2 class="main-visual__title" id="mainVisualTitle">
+              Make Your Own<br>
+              Brand<span class="main-visual__dot" aria-hidden="true"></span><span class="blind">.</span>
+            </h2>
+            <p class="main-visual__desc">Not Industrial, Human Friendly</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 퀵메뉴 · 프로젝트 문의 (모든 페이지 따라다님) -->
+    <aside class="quick-menu" aria-label="프로젝트 문의">
+      <form class="quick-menu__form" action="#none">
+        <p class="quick-menu__label">어떤 브랜드를 만드시나요?</p>
+        <button type="button" class="quick-menu__toggle" aria-expanded="true">숨김</button>
+        <div class="quick-menu__row">
+          <label class="blind" for="qmProduct">제품군 선택</label>
+          <select class="quick-menu__select" id="qmProduct" name="product">
+            <option>속눈썹 연장 글루 브랜드</option>
+            <option>네일 브랜드</option>
+            <option>헤어 브랜드</option>
+          </select>
+          <button type="submit" class="quick-menu__submit">프로젝트 문의</button>
+        </div>
+      </form>
+    </aside>
+
+    <footer id="footer">
+      <div class="footer-bottom">
+        <div class="max-inner">
+          <p class="footer-bottom__copy">&copy; CMDE KOREA. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/main.js" defer></script>
+</body>
+</html>

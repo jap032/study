@@ -1,0 +1,187 @@
+// ==========================================================
+// Common — header / footer / container / quick menu
+// ==========================================================
+.inner {
+  width: 100%;
+  max-width: $inner-width;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.max-inner {
+  width: 100%;
+  max-width: $max-inner-width + 4rem;
+  margin: 0 auto;
+  padding: 0 2rem;
+  @include lg-max { padding: 0 1.25rem; }
+}
+
+// header
+#header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 100%;
+
+  .header-bottom .max-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: $header-height;
+  }
+
+  .logo__link {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+  .logo__mark {
+    font-size: 2.25rem;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+  }
+  .logo__sub {
+    align-self: flex-end;
+    font-size: 0.5rem;
+    font-weight: 600;
+    letter-spacing: 0.35em;
+    order: -1;
+  }
+
+  .gnb {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    @include lg-max { display: none; }
+
+    .depth1 {
+      display: flex;
+      gap: 2.5rem;
+
+      > li > a {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: $header-gnb-color;
+        transition: color 0.2s;
+        &:hover,
+        &:focus-visible { color: $header-gnb-color-hover; }
+      }
+    }
+  }
+
+  .lang {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    padding: 0 1.25rem;
+    border: 1px solid rgba($color-white, 0.7);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    @include lg-max { display: none; }
+
+    &__link {
+      color: rgba($color-white, 0.5);
+      &.is-active { font-weight: 700; color: $color-white; }
+      & + .lang__link::before {
+        content: "";
+        display: inline-block;
+        width: 1px;
+        height: 0.75rem;
+        margin: 0 0.75rem;
+        background: rgba($color-white, 0.4);
+        vertical-align: -0.0625rem;
+      }
+    }
+  }
+
+  .mo-menu-btn {
+    display: none;
+    flex-direction: column;
+    gap: 0.375rem;
+    width: 1.75rem;
+    @include lg-max { display: flex; }
+
+    span {
+      display: block;
+      height: 2px;
+      background: $color-white;
+    }
+  }
+}
+
+// footer (.footer-top 은 개발 자동 영역 — 퍼블 미작성)
+#footer .footer-bottom {
+  padding: 2.5rem 0;
+  font-size: 0.875rem;
+  color: rgba($color-white, 0.5);
+}
+
+// quick menu (모든 페이지 고정)
+.quick-menu {
+  position: fixed;
+  right: 3.875rem;
+  bottom: 4.5rem;
+  z-index: 90;
+  width: 31.3125rem;
+  padding: 1.75rem 1.625rem 2rem;
+  border: 1px solid rgba($color-white, 0.6);
+  border-radius: 0.75rem;
+  background: linear-gradient(120deg, $quick-menu-bg-start, mix($quick-menu-bg-start, $quick-menu-bg-end, 55%) 55%, $quick-menu-bg-end);
+  color: $color-black;
+  @include lg-max {
+    right: 1rem;
+    left: 1rem;
+    bottom: 1rem;
+    width: auto;
+    padding: 1.25rem;
+  }
+
+  &__form {
+    position: relative;
+  }
+  &__label {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  &__toggle {
+    position: absolute;
+    top: -0.25rem;
+    right: -1.75rem;
+    height: 2.375rem;
+    padding: 0 2rem 0 2.25rem;
+    border: 1px solid $color-black;
+    border-radius: 999px 0 0 999px;
+    border-right: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    @include lg-max { right: -1.25rem; }
+  }
+  &__row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  &__select {
+    flex: 1;
+    min-width: 0;
+    height: 3.5rem;
+    padding: 0 1.25rem;
+    border: 1px solid $color-black;
+    border-radius: 0.375rem;
+    background: $color-white;
+    font-size: 0.9375rem;
+  }
+  &__submit {
+    flex: 0 0 10.625rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    background: $color-black;
+    color: $color-white;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    @include sm-max { flex-basis: 7.5rem; }
+  }
+}

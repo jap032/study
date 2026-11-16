@@ -1,0 +1,10 @@
+// ==========================================================
+// style.scss — 전체 import 진입점
+// variables → mixins → base → import/common → import/main
+// ==========================================================
+@import "../../common/variables";
+@import "../../common/mixins";
+@import "../../common/base";
+
+@import "import/common";
+@import "import/main";

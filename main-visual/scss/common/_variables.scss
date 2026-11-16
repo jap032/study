@@ -1,0 +1,39 @@
+// ==========================================================
+// Variables
+// 네이밍: $영역-요소-속성[-상태]
+// ==========================================================
+
+// breakpoint
+$breakpoint-sm: 575px;
+$breakpoint-md: 767px;
+$breakpoint-lg: 991px;
+$breakpoint-xl: 1199px;
+
+// color — brand gradient (Figma: #BFC3F0 → #E25E25)
+$color-black: #000;
+$color-white: #fff;
+$color-brand-lavender: #bfc3f0;
+$color-brand-orange: #e25e25;
+$color-brand-blue: #2e34c4;
+
+// font
+$font-family-base: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+// layout
+$max-inner-width: 111.875rem; // 1790px (GNB 폭)
+$inner-width: 75rem;          // 1200px
+
+// header
+$header-height: 7.875rem;
+$header-gnb-color: $color-white;
+$header-gnb-color-hover: rgba($color-white, 0.6);
+
+// main visual
+$main-visual-bg: $color-black;
+$main-visual-height: 60rem;          // 960px (시안)
+$main-visual-title-size: 7.5rem;     // 120px
+$main-visual-desc-size: 1.5rem;      // 24px
+
+// quick menu
+$quick-menu-bg-start: $color-brand-orange;
+$quick-menu-bg-end: $color-brand-lavender;

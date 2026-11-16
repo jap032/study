@@ -1,0 +1,133 @@
+// ==========================================================
+// Main — 01 메인 비주얼
+// ==========================================================
+.main-visual {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100vh;
+  min-height: 40rem;
+  max-height: $main-visual-height + 7.5rem;
+  overflow: hidden;
+  background: $main-visual-bg;
+  isolation: isolate;
+  @include lg-max {
+    height: 100svh;
+    min-height: 36rem;
+    max-height: none;
+  }
+
+  &__bg {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  // 로딩 전 포스터 — 이미지·JS 없이 CSS 만으로 시안 분위기 유지
+  &__poster {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(32% 42% at 10% 6%, rgba($color-brand-blue, 0.9), transparent 70%),
+      radial-gradient(36% 14% at 64% 42%, rgba(236, 160, 150, 0.6), transparent 70%),
+      radial-gradient(36% 62% at 98% 62%, rgba($color-brand-orange, 0.95), transparent 70%),
+      $main-visual-bg;
+    transition: opacity 1.2s ease;
+  }
+
+  // 대체 이미지 — 모바일 / canvas 실패 시
+  &__fallback {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 70% 50%;
+    }
+  }
+
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    @include lg-max { display: none; } // 모바일은 canvas 미사용
+  }
+
+  // ---------- states ----------
+  &.is-ready {
+    .main-visual__canvas { opacity: 1; }
+    .main-visual__poster { opacity: 0; }
+  }
+
+  &.is-fallback {
+    .main-visual__canvas { display: none; }
+    .main-visual__fallback { opacity: 1; }
+  }
+
+  // JS 실행 전에도 모바일이면 바로 이미지 노출
+  @include lg-max {
+    .main-visual__fallback { opacity: 1; }
+  }
+
+  // ---------- text ----------
+  .max-inner { position: relative; }
+
+  &__txt {
+    padding-bottom: 4.6875rem;
+    @include lg-max { padding-bottom: 14rem; } // 퀵메뉴 겹침 방지
+  }
+
+  &__title {
+    font-size: $main-visual-title-size;
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    @include xl-max { font-size: 6rem; }
+    @include lg-max { font-size: 4.5rem; }
+    @include sm-max { font-size: 3.5rem; }
+  }
+
+  &__dot {
+    display: inline-block;
+    width: 0.18em;
+    height: 0.18em;
+    margin-left: 0.12em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &__desc {
+    margin-top: 0.5rem;
+    padding-left: 0.25rem;
+    font-size: $main-visual-desc-size;
+    font-weight: 400;
+  }
+
+  // 텍스트 인트로 (모션 허용 시)
+  &__title,
+  &__desc {
+    animation: mvTextIn 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  &__desc { animation-delay: 0.25s; }
+
+  @include reduced-motion {
+    &__title,
+    &__desc { animation: none; }
+    &__poster,
+    &__canvas,
+    &__fallback { transition: none; }
+  }
+}
+
+@keyframes mvTextIn {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
