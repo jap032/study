@@ -1,0 +1,703 @@
+/* =========================================================
+ * 작업 스케줄표 (1차 프로토타입)
+ * - 데이터는 localStorage 에 저장, JSON 내보내기/불러오기 지원
+ * - 추후 프로그램화 시 data 구조(아래 "데이터 구조")를 그대로 API/DB 스키마로 사용 가능
+ *
+ * 데이터 구조
+ * {
+ *   members:  [{ id, name, team }]                       // team: plan|design|pub|dev
+ *   projects: [{
+ *     id, name, client, memo, color,
+ *     doneDate,                                          // 완료(오픈) 마일스톤
+ *     phases: { plan:[Item], design:[Item], pub:[Item], dev:[Item], lang:[Item] }
+ *   }]
+ * }
+ * Item = { id, memberId, role, start:'YYYY-MM-DD', end:'YYYY-MM-DD', note }
+ * ======================================================= */
+(function () {
+  'use strict';
+
+  /* ---------- 상수 ---------- */
+  const STORAGE_KEY = 'work-schedule-v1';
+  const UI_KEY = 'work-schedule-ui-v1';
+
+  const PHASES = [
+    { key: 'plan',   name: '기획',          team: 'plan',   color: '#7c6cf2' },
+    { key: 'design', name: '디자인',        team: 'design', color: '#e8590c' },
+    { key: 'pub',    name: '퍼블',          team: 'pub',    color: '#12b886' },
+    { key: 'dev',    name: '개발',          team: 'dev',    color: '#1c7ed6' },
+    { key: 'lang',   name: '퍼블 언어추가', team: 'pub',    color: '#f2b705', light: true }
+  ];
+  const PHASE_MAP = Object.fromEntries(PHASES.map(p => [p.key, p]));
+  const TEAMS = [
+    { key: 'plan',   name: '기획팀' },
+    { key: 'design', name: '디자인팀' },
+    { key: 'pub',    name: '퍼블팀' },
+    { key: 'dev',    name: '개발팀' }
+  ];
+  const TEAM_MAP = Object.fromEntries(TEAMS.map(t => [t.key, t.name]));
+  const ROLE_PRESETS = ['메인', '서브', '상세페이지', '검수'];
+  const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  const DAY_MS = 86400000;
+
+  /* ---------- 날짜 유틸 (UTC 기준으로 계산해 시차 문제 방지) ---------- */
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const fmt = t => new Date(t).toISOString().slice(0, 10);
+  const addDays = (s, n) => fmt(parse(s) + n * DAY_MS);
+  const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / DAY_MS);
+  const todayStr = () => { const d = new Date(); return fmt(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
+  const short = s => { const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
+  const weekday = s => new Date(parse(s)).getUTCDay();
+  const workDays = (a, b) => { let n = 0; for (let t = parse(a); t <= parse(b); t += DAY_MS) { const w = new Date(t).getUTCDay(); if (w && w !== 6) n++; } return n; };
+
+  const uid = p => p + Math.random().toString(36).slice(2, 9);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- 샘플 데이터 ---------- */
+  function sampleData() {
+    const T = todayStr();
+    const d = n => addDays(T, n);
+    const members = [
+      { id: 'm1', name: '김기획', team: 'plan' },
+      { id: 'm2', name: '이디자', team: 'design' },
+      { id: 'm3', name: '박디자', team: 'design' },
+      { id: 'm4', name: '최디자', team: 'design' },
+      { id: 'm5', name: '정퍼블', team: 'pub' },
+      { id: 'm6', name: '한퍼블', team: 'pub' },
+      { id: 'm7', name: '오개발', team: 'dev' },
+      { id: 'm8', name: '윤개발', team: 'dev' }
+    ];
+    const it = (memberId, role, s, e, note = '') => ({ id: uid('i'), memberId, role, start: d(s), end: d(e), note });
+    const projects = [
+      {
+        id: uid('p'), name: 'A사 기업 홈페이지 리뉴얼', client: 'A사', memo: '국/영문', color: '',
+        doneDate: d(38),
+        phases: {
+          plan:   [it('m1', '메인', -20, -10)],
+          design: [it('m2', '메인', -12, -2), it('m3', '서브', -6, 4), it('m4', '상세페이지', 0, 8)],
+          pub:    [it('m5', '메인', -1, 14), it('m6', '서브', 5, 16)],
+          dev:    [it('m7', '메인', 6, 24)],
+          lang:   [it('m6', '영문', 22, 32)]
+        }
+      },
+      {
+        id: uid('p'), name: 'B브랜드 쇼핑몰 (Cafe24)', client: 'B브랜드', memo: '', color: '',
+        doneDate: d(30),
+        phases: {
+          plan:   [it('m1', '메인', -4, 3)],
+          design: [it('m3', '메인', 2, 13), it('m2', '상세페이지', 8, 16)],
+          pub:    [it('m5', '메인', 12, 24)],
+          dev:    [it('m8', '메인', 18, 27)],
+          lang:   []
+        }
+      },
+      {
+        id: uid('p'), name: 'C재단 캠페인 랜딩', client: 'C재단', memo: '단일 페이지', color: '',
+        doneDate: d(-3),
+        phases: {
+          plan:   [it('m1', '메인', -30, -26)],
+          design: [it('m4', '메인', -25, -17)],
+          pub:    [it('m6', '메인', -16, -8)],
+          dev:    [it('m7', '메인', -10, -5)],
+          lang:   []
+        }
+      }
+    ];
+    return { members, projects };
+  }
+
+  /* ---------- 상태 ---------- */
+  let data = load();
+  let ui = loadUi(); // { open: { [projectId]: true, [projectId:phase]: true }, zoom }
+  const filter = { q: '', member: '' };
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalize(JSON.parse(raw));
+    } catch (e) { /* ignore */ }
+    return sampleData();
+  }
+  function loadUi() {
+    try { return JSON.parse(localStorage.getItem(UI_KEY)) || { open: {}, zoom: 26 }; }
+    catch (e) { return { open: {}, zoom: 26 }; }
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(UI_KEY, JSON.stringify(ui));
+    } catch (e) { /* ignore */ }
+  }
+  function normalize(d) {
+    d.members = Array.isArray(d.members) ? d.members : [];
+    d.projects = Array.isArray(d.projects) ? d.projects : [];
+    d.projects.forEach(p => {
+      p.phases = p.phases || {};
+      PHASES.forEach(ph => { p.phases[ph.key] = Array.isArray(p.phases[ph.key]) ? p.phases[ph.key] : []; });
+    });
+    return d;
+  }
+
+  const memberById = id => data.members.find(m => m.id === id);
+  const memberName = id => memberById(id)?.name || '(미지정)';
+  const projectById = id => data.projects.find(p => p.id === id);
+
+  /* ---------- 계산 ---------- */
+  function phaseRange(items) {
+    const valid = items.filter(i => i.start && i.end);
+    if (!valid.length) return null;
+    let s = valid[0].start, e = valid[0].end;
+    valid.forEach(i => { if (i.start < s) s = i.start; if (i.end > e) e = i.end; });
+    return { start: s, end: e };
+  }
+  function projectSummary(p) {
+    return PHASES.map(ph => ({ phase: ph, items: p.phases[ph.key], range: phaseRange(p.phases[ph.key]) }))
+      .filter(x => x.range);
+  }
+  // 단계 간 겹치는 구간
+  function overlaps(summary) {
+    const out = [];
+    for (let i = 0; i < summary.length; i++) {
+      for (let j = i + 1; j < summary.length; j++) {
+        const a = summary[i].range, b = summary[j].range;
+        const s = a.start > b.start ? a.start : b.start;
+        const e = a.end < b.end ? a.end : b.end;
+        if (s <= e) out.push({ start: s, end: e, names: [summary[i].phase.name, summary[j].phase.name] });
+      }
+    }
+    return out;
+  }
+  // 접힘 상태에서 한 줄에 표시하기 위한 레인 배치 (겹치면 레인을 나눔)
+  function packLanes(summary) {
+    const lanesEnd = [];
+    return summary.map(x => {
+      let lane = lanesEnd.findIndex(end => end < x.range.start);
+      if (lane === -1) { lane = lanesEnd.length; lanesEnd.push(x.range.end); } else lanesEnd[lane] = x.range.end;
+      return { ...x, lane };
+    }).map((x, _, arr) => ({ ...x, laneCount: Math.max(...arr.map(a => a.lane)) + 1 }));
+  }
+  function projectStatus(p, summary) {
+    const T = todayStr();
+    if (p.doneDate && p.doneDate < T) return { label: '완료', cls: 'badge--done' };
+    const cur = summary.filter(x => x.range.start <= T && T <= x.range.end).map(x => x.phase.name);
+    if (cur.length) return { label: cur.join('·'), cls: 'badge--progress' };
+    if (summary.length && summary[0].range.start > T) return { label: '대기', cls: '' };
+    return { label: '-', cls: '' };
+  }
+
+  function visibleProjects() {
+    const q = filter.q.trim().toLowerCase();
+    return data.projects.filter(p => {
+      const allItems = PHASES.flatMap(ph => p.phases[ph.key]);
+      if (filter.member && !allItems.some(i => i.memberId === filter.member)) return false;
+      if (!q) return true;
+      if ((p.name + ' ' + (p.client || '')).toLowerCase().includes(q)) return true;
+      return allItems.some(i => memberName(i.memberId).toLowerCase().includes(q));
+    });
+  }
+
+  function viewRange(projects) {
+    const T = todayStr();
+    let s = addDays(T, -14), e = addDays(T, 45);
+    projects.forEach(p => {
+      projectSummary(p).forEach(x => { if (x.range.start < s) s = x.range.start; if (x.range.end > e) e = x.range.end; });
+      if (p.doneDate && p.doneDate > e) e = p.doneDate;
+    });
+    // 월 단위로 맞춤
+    s = s.slice(0, 8) + '01';
+    const ed = new Date(parse(e));
+    e = fmt(Date.UTC(ed.getUTCFullYear(), ed.getUTCMonth() + 1, 0));
+    return { start: addDays(s, 0), end: addDays(e, 7) };
+  }
+
+  /* ---------- 렌더 ---------- */
+  const $gantt = document.getElementById('gantt');
+  const $tooltip = document.getElementById('tooltip');
+  let view = null; // { start, end, days, dayW, width }
+
+  function render() {
+    const dayW = +ui.zoom || 26;
+    document.documentElement.style.setProperty('--day-w', dayW + 'px');
+    const projects = visibleProjects();
+    const r = viewRange(data.projects);
+    const days = diffDays(r.start, r.end) + 1;
+    view = { start: r.start, end: r.end, days, dayW, width: days * dayW };
+
+    renderLegend();
+    renderMemberFilter();
+
+    const x = s => diffDays(view.start, s) * dayW;
+    const w = (s, e) => (diffDays(s, e) + 1) * dayW;
+
+    let html = `<div class="gantt__inner" style="width:calc(var(--left-w) + ${view.width}px)">`;
+    html += renderHead();
+    html += renderBg();
+
+    if (!projects.length) {
+      html += `<div class="empty">${data.projects.length ? '검색 결과가 없습니다.' : '프로젝트가 없습니다. “+ 프로젝트 추가”로 시작하세요.'}</div>`;
+    }
+
+    projects.forEach(p => {
+      const summary = projectSummary(p);
+      const open = !!ui.open[p.id];
+      const ov = overlaps(summary);
+      const st = projectStatus(p, summary);
+      const people = new Set(PHASES.flatMap(ph => p.phases[ph.key].map(i => i.memberId))).size;
+
+      /* 프로젝트 행 (접힘: 한 줄 요약) */
+      html += `<div class="row row--project" data-project="${p.id}">
+        <div class="row__left">
+          <button type="button" class="row__toggle" data-action="toggle-project" data-id="${p.id}" aria-expanded="${open}" aria-label="펼치기/접기">▶</button>
+          <span class="row__name" title="${esc(p.name)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</span>
+          ${ov.length ? `<span class="badge badge--overlap" title="${esc(ov.map(o => o.names.join('↔')).join(', '))}">겹침 ${ov.length}</span>` : ''}
+          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          <button type="button" class="row__edit" data-action="project-edit" data-id="${p.id}">수정</button>
+        </div>
+        <div class="row__track" style="width:${view.width}px">`;
+
+      if (!open) {
+        const packed = packLanes(summary);
+        // 한 줄 안에서 겹치는 단계는 레인을 나눠 위아래로 쌓음
+        const H = 26, top0 = 5;
+        packed.forEach(x2 => {
+          const h = (H - (x2.laneCount - 1) * 2) / x2.laneCount;
+          const top = top0 + x2.lane * (h + 2);
+          html += barHtml({
+            cls: 'bar--summary', phase: x2.phase, left: x(x2.range.start), width: w(x2.range.start, x2.range.end),
+            top, height: h, label: h < 12 ? '' : `${x2.phase.name}${x2.items.length > 1 ? ` ${x2.items.length}명` : ''}`,
+            tip: tipPhase(p, x2.phase, x2.items, x2.range), action: 'toggle-project', id: p.id
+          });
+        });
+        // 겹치는 구간은 하단에 얇은 빗금 띠로 표시
+        ov.forEach(o => {
+          html += `<div class="overlap overlap--strip" style="left:${x(o.start)}px;width:${w(o.start, o.end)}px"></div>`;
+        });
+      } else if (summary.length) {
+        // 펼침 상태: 프로젝트 전체 기간
+        const s = summary.reduce((a, b) => (b.range.start < a ? b.range.start : a), summary[0].range.start);
+        const e = summary.reduce((a, b) => (b.range.end > a ? b.range.end : a), summary[0].range.end);
+        html += `<div class="span-line" style="left:${x(s)}px;width:${w(s, e)}px" data-tip="${esc(`<strong>${esc(p.name)}</strong>전체 ${s} ~ ${e}`)}"></div>`;
+      }
+      html += milestoneHtml(p, x, open ? 10 : 13);
+      html += `</div></div>`;
+
+      if (!open) return;
+
+      /* 펼침: 단계별 행 */
+      PHASES.forEach(ph => {
+        const items = p.phases[ph.key];
+        const range = phaseRange(items);
+        const key = p.id + ':' + ph.key;
+        const pOpen = !!ui.open[key];
+        const hasDetail = items.length > 0;
+        const names = [...new Set(items.map(i => memberName(i.memberId)))];
+
+        html += `<div class="row row--phase">
+          <div class="row__left">
+            <button type="button" class="row__toggle ${hasDetail ? '' : 'row__toggle--empty'}" data-action="toggle-phase" data-id="${key}" aria-expanded="${pOpen}" aria-label="작업자별 상세보기">▶</button>
+            <span class="row__dot" style="background:${ph.color}"></span>
+            <span class="row__name">${ph.name}${names.length ? `<small>${esc(names.join(', '))}</small>` : '<small>미배정</small>'}</span>
+            ${range ? `<span class="row__meta">${short(range.start)}~${short(range.end)}</span>` : ''}
+            <button type="button" class="row__edit" data-action="phase-edit" data-id="${p.id}" data-phase="${ph.key}">담당자</button>
+          </div>
+          <div class="row__track" style="width:${view.width}px">`;
+        if (range) {
+          html += barHtml({
+            cls: 'bar--summary', phase: ph, left: x(range.start), width: w(range.start, range.end), top: 7, height: 20,
+            label: `${ph.name} · ${items.length}명 · ${workDays(range.start, range.end)}일`,
+            tip: tipPhase(p, ph, items, range), action: 'toggle-phase', id: key
+          });
+          // 같은 단계 내 작업자 겹침 표시
+          if (!pOpen && items.length > 1) {
+            const ivs = items.map(i => ({ phase: { name: memberName(i.memberId) }, range: i }));
+            overlaps(ivs).forEach(o => {
+              html += `<div class="overlap" style="left:${x(o.start)}px;width:${w(o.start, o.end)}px;top:7px;height:20px"></div>`;
+            });
+          }
+        } else {
+          html += `<button type="button" class="btn btn--sm btn--ghost" style="position:sticky;left:calc(var(--left-w) + 8px);margin-top:4px" data-action="phase-edit" data-id="${p.id}" data-phase="${ph.key}">+ 일정 등록</button>`;
+        }
+        html += `</div></div>`;
+
+        /* 상세: 작업자별 행 */
+        if (pOpen) {
+          [...items].sort((a, b) => a.start.localeCompare(b.start)).forEach(i => {
+            const m = memberById(i.memberId);
+            html += `<div class="row row--item">
+              <div class="row__left">
+                <span class="row__name">${esc(memberName(i.memberId))}<small>${esc(i.role || '')}${m ? ' · ' + TEAM_MAP[m.team] : ''}</small></span>
+                <span class="row__meta">${short(i.start)}~${short(i.end)}</span>
+                <button type="button" class="row__edit" data-action="phase-edit" data-id="${p.id}" data-phase="${ph.key}">수정</button>
+              </div>
+              <div class="row__track" style="width:${view.width}px">
+                ${barHtml({
+                  cls: 'bar--item', phase: ph, left: x(i.start), width: w(i.start, i.end), top: 5, height: 18,
+                  label: `${memberName(i.memberId)}${i.role ? ' (' + i.role + ')' : ''}`,
+                  tip: tipItem(p, ph, i), action: 'phase-edit', id: p.id, extra: `data-phase="${ph.key}"`
+                })}
+              </div>
+            </div>`;
+          });
+        }
+      });
+    });
+
+    html += `</div>`;
+    $gantt.innerHTML = html;
+  }
+
+  function renderHead() {
+    const { start, days, dayW, width } = view;
+    const T = todayStr();
+    let months = '', ds = '';
+    for (let i = 0; i < days; i++) {
+      const s = addDays(start, i);
+      const wd = weekday(s);
+      const day = +s.slice(8);
+      if (i === 0 || day === 1) {
+        const ym = s.slice(0, 7);
+        const ed = new Date(parse(s));
+        const last = fmt(Date.UTC(ed.getUTCFullYear(), ed.getUTCMonth() + 1, 0));
+        const span = Math.min(diffDays(s, last) + 1, days - i);
+        months += `<div class="gantt__month" style="left:${i * dayW}px;width:${span * dayW}px">${ym.replace('-', '.')}</div>`;
+      }
+      const cls = s === T ? ' gantt__day--today' : (wd === 0 || wd === 6 ? ' gantt__day--weekend' : '');
+      const label = dayW >= 22 ? `${day}<span style="font-size:9px;margin-left:1px">${WEEK[wd]}</span>` : (dayW >= 14 ? day : '');
+      ds += `<div class="gantt__day${cls}" style="left:${i * dayW}px;width:${dayW}px" title="${s} (${WEEK[wd]})">${label}</div>`;
+    }
+    return `<div class="gantt__head">
+      <div class="gantt__corner">프로젝트 / 단계 / 담당자</div>
+      <div class="gantt__scale" style="width:${width}px">
+        <div class="gantt__months">${months}</div>
+        <div class="gantt__days">${ds}</div>
+      </div>
+    </div>`;
+  }
+
+  function renderBg() {
+    const { start, days, dayW, width } = view;
+    let h = `<div class="gantt__bg" style="width:${width}px">`;
+    for (let i = 0; i < days; i++) {
+      const wd = weekday(addDays(start, i));
+      if (wd === 0 || wd === 6) h += `<div class="gantt__bg-weekend" style="left:${i * dayW}px;width:${dayW}px"></div>`;
+    }
+    const ti = diffDays(start, todayStr());
+    if (ti >= 0 && ti < days) h += `<div class="gantt__bg-today" style="left:${ti * dayW + dayW / 2 - 1}px"></div>`;
+    return h + `</div>`;
+  }
+
+  function barHtml(o) {
+    return `<div class="bar ${o.cls}${o.phase.light ? ' bar--light' : ''}"
+      style="left:${o.left}px;width:${o.width}px;top:${o.top}px;height:${o.height}px;background:${o.phase.color}"
+      data-tip="${esc(o.tip)}" data-action="${o.action}" data-id="${o.id}" ${o.extra || ''}>${esc(o.label)}</div>`;
+  }
+
+  function milestoneHtml(p, x, top) {
+    if (!p.doneDate) return '';
+    const left = x(p.doneDate) + view.dayW / 2;
+    return `<div class="milestone" style="left:${left}px;top:${top}px" data-action="project-edit" data-id="${p.id}"
+      data-tip="${esc(`<strong>완료(오픈)</strong>${esc(p.name)}<br>${p.doneDate}`)}"></div>
+      <span class="milestone-label" style="left:${left + 12}px;top:${top}px">완료 ${short(p.doneDate)}</span>`;
+  }
+
+  function tipPhase(p, ph, items, range) {
+    const lines = items.map(i => `· ${esc(memberName(i.memberId))}${i.role ? ` (${esc(i.role)})` : ''} ${short(i.start)}~${short(i.end)}`);
+    return `<strong>${esc(p.name)} — ${ph.name}</strong>${range.start} ~ ${range.end} (영업일 ${workDays(range.start, range.end)}일)<br>${lines.join('<br>')}`;
+  }
+  function tipItem(p, ph, i) {
+    return `<strong>${esc(memberName(i.memberId))} · ${ph.name}${i.role ? ` (${esc(i.role)})` : ''}</strong>${esc(p.name)}<br>${i.start} ~ ${i.end} (영업일 ${workDays(i.start, i.end)}일)${i.note ? `<br>메모: ${esc(i.note)}` : ''}`;
+  }
+
+  function renderLegend() {
+    document.getElementById('legend').innerHTML =
+      PHASES.map(p => `<span class="legend__item"><span class="legend__swatch" style="background:${p.color}"></span>${p.name}</span>`).join('') +
+      `<span class="legend__item"><span class="legend__swatch" style="background:#111827;width:10px;transform:rotate(45deg)"></span>완료(오픈)</span>
+       <span class="legend__item"><span class="legend__swatch legend__swatch--overlap"></span>겹치는 구간</span>
+       <span class="legend__item"><span class="legend__swatch legend__swatch--today"></span>오늘</span>`;
+  }
+
+  function renderMemberFilter() {
+    const sel = document.getElementById('memberFilter');
+    const cur = filter.member;
+    sel.innerHTML = `<option value="">전체 담당자</option>` + TEAMS.map(t => {
+      const ms = data.members.filter(m => m.team === t.key);
+      return ms.length ? `<optgroup label="${t.name}">${ms.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+    sel.value = data.members.some(m => m.id === cur) ? cur : '';
+  }
+
+  /* ---------- 모달 ---------- */
+  const $modal = document.getElementById('modal');
+  const $mTitle = document.getElementById('modalTitle');
+  const $mBody = document.getElementById('modalBody');
+  const $mFoot = document.getElementById('modalFoot');
+  let modalSubmit = null;
+
+  function openModal(title, body, foot, onSubmit) {
+    $mTitle.textContent = title;
+    $mBody.innerHTML = body;
+    $mFoot.innerHTML = foot;
+    modalSubmit = onSubmit;
+    $modal.showModal();
+  }
+  function closeModal() { $modal.close(); modalSubmit = null; }
+
+  function memberOptions(selected, team) {
+    const groups = [...TEAMS].sort((a, b) => (a.key === team ? -1 : b.key === team ? 1 : 0));
+    return `<option value="">선택</option>` + groups.map(t => {
+      const ms = data.members.filter(m => m.team === t.key);
+      return ms.length ? `<optgroup label="${t.name}">${ms.map(m => `<option value="${m.id}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+  }
+
+  function itemRowHtml(ph, i) {
+    return `<tr data-item="${i.id}">
+      <td><select class="input" name="memberId">${memberOptions(i.memberId, ph.team)}</select></td>
+      <td><input class="input" name="role" list="rolePresets" value="${esc(i.role || '')}" placeholder="메인/서브"></td>
+      <td><input class="input" type="date" name="start" value="${i.start || ''}"></td>
+      <td><input class="input" type="date" name="end" value="${i.end || ''}"></td>
+      <td><input class="input" name="note" value="${esc(i.note || '')}" placeholder="메모"></td>
+      <td><button type="button" class="btn btn--sm btn--ghost" data-action="row-remove" aria-label="삭제">✕</button></td>
+    </tr>`;
+  }
+  const rolePresets = `<datalist id="rolePresets">${ROLE_PRESETS.map(r => `<option value="${r}">`).join('')}</datalist>`;
+
+  function readItemRows(tbody) {
+    const rows = [...tbody.querySelectorAll('tr[data-item]')];
+    const items = [];
+    for (const tr of rows) {
+      const g = n => tr.querySelector(`[name="${n}"]`).value.trim();
+      const it = { id: tr.dataset.item, memberId: g('memberId'), role: g('role'), start: g('start'), end: g('end'), note: g('note') };
+      if (!it.memberId && !it.start && !it.end) continue; // 빈 행 무시
+      if (!it.start || !it.end) throw new Error('시작일과 종료일을 모두 입력하세요.');
+      if (it.end < it.start) throw new Error(`종료일이 시작일보다 빠릅니다. (${memberName(it.memberId)})`);
+      items.push(it);
+    }
+    return items;
+  }
+
+  /* 프로젝트 추가/수정 */
+  function openProjectModal(id) {
+    const isNew = !id;
+    const p = isNew ? { id: uid('p'), name: '', client: '', memo: '', doneDate: '', phases: {} } : projectById(id);
+    PHASES.forEach(ph => { p.phases[ph.key] = p.phases[ph.key] || []; });
+
+    let body = `<div class="form-grid">
+      <div class="form-field"><label for="fName">프로젝트명 *</label><input class="input" id="fName" required value="${esc(p.name)}"></div>
+      <div class="form-field"><label for="fClient">고객사</label><input class="input" id="fClient" value="${esc(p.client || '')}"></div>
+      <div class="form-field"><label for="fDone">완료(오픈)일</label><input class="input" type="date" id="fDone" value="${p.doneDate || ''}"></div>
+      <div class="form-field"><label for="fMemo">메모</label><input class="input" id="fMemo" value="${esc(p.memo || '')}"></div>
+    </div>`;
+
+    if (isNew) {
+      body += `<h3 class="section-title">단계별 일정 / 담당자</h3>
+      <table class="edit-table"><thead><tr><th>단계</th><th>담당자</th><th>역할</th><th>시작</th><th>종료</th></tr></thead><tbody>
+      ${PHASES.map(ph => `<tr data-phase="${ph.key}">
+        <td><span class="edit-table__phase"><span class="row__dot" style="background:${ph.color}"></span>${ph.name}</span></td>
+        <td><select class="input" name="memberId">${memberOptions('', ph.team)}</select></td>
+        <td><input class="input" name="role" list="rolePresets" value="메인"></td>
+        <td><input class="input" type="date" name="start"></td>
+        <td><input class="input" type="date" name="end"></td>
+      </tr>`).join('')}
+      </tbody></table>${rolePresets}
+      <p class="edit-table__hint">디자인처럼 작업자가 여러 명인 단계는 생성 후 각 단계의 “담당자” 버튼에서 추가할 수 있습니다. 비워둔 단계는 건너뜁니다.</p>`;
+    } else {
+      body += `<h3 class="section-title">단계별 담당자</h3>
+      <table class="edit-table"><tbody>
+      ${PHASES.map(ph => {
+        const r = phaseRange(p.phases[ph.key]);
+        return `<tr><td><span class="edit-table__phase"><span class="row__dot" style="background:${ph.color}"></span>${ph.name}</span></td>
+          <td>${p.phases[ph.key].map(i => esc(memberName(i.memberId))).join(', ') || '<span style="color:var(--muted)">미배정</span>'}</td>
+          <td>${r ? `${r.start} ~ ${r.end}` : ''}</td>
+          <td><button type="button" class="btn btn--sm" data-action="phase-edit" data-id="${p.id}" data-phase="${ph.key}">편집</button></td></tr>`;
+      }).join('')}
+      </tbody></table>`;
+    }
+
+    const foot = `${isNew ? '' : '<button type="button" class="btn btn--danger" data-action="project-delete" data-id="' + p.id + '">삭제</button>'}
+      <button type="button" class="btn" data-action="modal-close">취소</button>
+      <button type="submit" class="btn btn--primary" value="ok">${isNew ? '생성' : '저장'}</button>`;
+
+    openModal(isNew ? '프로젝트 추가' : '프로젝트 수정', body, foot, () => {
+      const name = document.getElementById('fName').value.trim();
+      if (!name) throw new Error('프로젝트명을 입력하세요.');
+      p.name = name;
+      p.client = document.getElementById('fClient').value.trim();
+      p.doneDate = document.getElementById('fDone').value;
+      p.memo = document.getElementById('fMemo').value.trim();
+      if (isNew) {
+        $mBody.querySelectorAll('tr[data-phase]').forEach(tr => {
+          const g = n => tr.querySelector(`[name="${n}"]`).value.trim();
+          const s = g('start'), e = g('end');
+          if (!s && !e) return;
+          if (!s || !e) throw new Error(`${PHASE_MAP[tr.dataset.phase].name}: 시작일과 종료일을 모두 입력하세요.`);
+          if (e < s) throw new Error(`${PHASE_MAP[tr.dataset.phase].name}: 종료일이 시작일보다 빠릅니다.`);
+          p.phases[tr.dataset.phase].push({ id: uid('i'), memberId: g('memberId'), role: g('role'), start: s, end: e, note: '' });
+        });
+        data.projects.push(p);
+        ui.open[p.id] = true;
+      }
+    });
+  }
+
+  /* 단계 담당자/기간 편집 (작업자 여러 명) */
+  function openPhaseModal(pid, phaseKey) {
+    const p = projectById(pid);
+    const ph = PHASE_MAP[phaseKey];
+    const items = p.phases[phaseKey];
+    const body = `<p style="margin:0 0 10px;color:var(--muted)">${esc(p.name)} · <b style="color:${ph.color}">${ph.name}</b> 단계의 작업자별 기간을 입력하세요. 차트에서는 합산(최소 시작~최대 종료)으로 표시되고, 펼치면 작업자별로 보입니다.</p>
+      <table class="edit-table">
+        <thead><tr><th style="width:22%">담당자</th><th style="width:16%">역할</th><th style="width:18%">시작</th><th style="width:18%">종료</th><th>메모</th><th></th></tr></thead>
+        <tbody id="itemRows">${(items.length ? items : [{ id: uid('i'), memberId: '', role: '메인', start: '', end: '' }]).map(i => itemRowHtml(ph, i)).join('')}</tbody>
+      </table>${rolePresets}
+      <button type="button" class="btn btn--sm edit-table__add" data-action="row-add" data-phase="${ph.key}">+ 작업자 추가</button>`;
+    const foot = `<button type="button" class="btn" data-action="modal-close">취소</button>
+      <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
+    openModal(`${ph.name} 담당자 / 기간`, body, foot, () => {
+      p.phases[phaseKey] = readItemRows(document.getElementById('itemRows'));
+      ui.open[p.id] = true;
+      if (p.phases[phaseKey].length > 1) ui.open[p.id + ':' + phaseKey] = true;
+    });
+  }
+
+  /* 담당자 관리 */
+  function openMemberModal() {
+    const row = m => `<tr data-member="${m.id}">
+      <td><input class="input" name="name" value="${esc(m.name)}" placeholder="이름"></td>
+      <td><select class="input" name="team">${TEAMS.map(t => `<option value="${t.key}" ${t.key === m.team ? 'selected' : ''}>${t.name}</option>`).join('')}</select></td>
+      <td style="color:var(--muted);font-size:12px">${countAssign(m.id)}건</td>
+      <td><button type="button" class="btn btn--sm btn--ghost" data-action="row-remove" aria-label="삭제">✕</button></td>
+    </tr>`;
+    const body = `<table class="edit-table">
+        <thead><tr><th>이름</th><th>팀</th><th>배정</th><th></th></tr></thead>
+        <tbody id="memberRows">${data.members.map(row).join('')}</tbody>
+      </table>
+      <button type="button" class="btn btn--sm edit-table__add" data-action="member-row-add">+ 담당자 추가</button>
+      <p class="edit-table__hint">삭제한 담당자가 배정된 일정은 “(미지정)”으로 남습니다.</p>`;
+    const foot = `<button type="button" class="btn" data-action="modal-close">취소</button>
+      <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
+    openModal('담당자 관리', body, foot, () => {
+      const list = [];
+      document.querySelectorAll('#memberRows tr[data-member]').forEach(tr => {
+        const name = tr.querySelector('[name="name"]').value.trim();
+        if (!name) return;
+        list.push({ id: tr.dataset.member, name, team: tr.querySelector('[name="team"]').value });
+      });
+      data.members = list;
+    });
+    openMemberModal.row = row;
+  }
+  const countAssign = id => data.projects.reduce((n, p) => n + PHASES.reduce((k, ph) => k + p.phases[ph.key].filter(i => i.memberId === id).length, 0), 0);
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const { action, id } = el.dataset;
+    switch (action) {
+      case 'toggle-project': ui.open[id] = !ui.open[id]; save(); render(); break;
+      case 'toggle-phase': {
+        const [pid] = id.split(':');
+        ui.open[pid] = true;
+        ui.open[id] = !ui.open[id]; save(); render(); break;
+      }
+      case 'expand-all':
+        data.projects.forEach(p => { ui.open[p.id] = true; PHASES.forEach(ph => { if (p.phases[ph.key].length) ui.open[p.id + ':' + ph.key] = true; }); });
+        save(); render(); break;
+      case 'collapse-all': ui.open = {}; save(); render(); break;
+      case 'go-today': scrollToToday(); break;
+      case 'project-add': openProjectModal(); break;
+      case 'project-edit': openProjectModal(id); break;
+      case 'phase-edit': if ($modal.open) $modal.close(); openPhaseModal(id, el.dataset.phase); break;
+      case 'member-manage': openMemberModal(); break;
+      case 'modal-close': closeModal(); break;
+      case 'project-delete':
+        if (confirm('이 프로젝트를 삭제할까요?')) {
+          data.projects = data.projects.filter(p => p.id !== id);
+          save(); closeModal(); render();
+        }
+        break;
+      case 'row-add': {
+        const ph = PHASE_MAP[el.dataset.phase];
+        document.getElementById('itemRows').insertAdjacentHTML('beforeend', itemRowHtml(ph, { id: uid('i'), memberId: '', role: '서브', start: '', end: '' }));
+        break;
+      }
+      case 'member-row-add':
+        document.getElementById('memberRows').insertAdjacentHTML('beforeend', openMemberModal.row({ id: uid('m'), name: '', team: 'design' }));
+        document.querySelector('#memberRows tr:last-child input').focus();
+        break;
+      case 'row-remove': el.closest('tr').remove(); break;
+      case 'export': exportJson(); break;
+      case 'reset':
+        if (confirm('현재 데이터를 지우고 샘플 데이터로 초기화할까요?')) { data = sampleData(); ui.open = {}; save(); render(); }
+        break;
+    }
+  });
+
+  document.getElementById('modalForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!modalSubmit) return closeModal();
+    try {
+      modalSubmit();
+      save(); closeModal(); render();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => { filter.q = e.target.value; render(); });
+  document.getElementById('memberFilter').addEventListener('change', e => { filter.member = e.target.value; render(); });
+  const $zoom = document.getElementById('zoomSelect');
+  $zoom.value = String(ui.zoom || 26);
+  $zoom.addEventListener('change', e => {
+    const center = ($gantt.scrollLeft + $gantt.clientWidth / 2) / (view?.dayW || 26);
+    ui.zoom = +e.target.value; save(); render();
+    $gantt.scrollLeft = center * view.dayW - $gantt.clientWidth / 2;
+  });
+
+  document.getElementById('importInput').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try { data = normalize(JSON.parse(r.result)); save(); render(); }
+      catch (err) { alert('JSON 파일을 읽을 수 없습니다.'); }
+      e.target.value = '';
+    };
+    r.readAsText(f);
+  });
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `schedule-${todayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function scrollToToday() {
+    const i = diffDays(view.start, todayStr());
+    $gantt.scrollLeft = Math.max(0, i * view.dayW - ($gantt.clientWidth - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--left-w'))) / 3);
+  }
+
+  /* 툴팁 */
+  $gantt.addEventListener('mousemove', e => {
+    const el = e.target.closest('[data-tip]');
+    if (!el) { $tooltip.hidden = true; return; }
+    $tooltip.innerHTML = el.dataset.tip;
+    $tooltip.hidden = false;
+    const pad = 14;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    const r = $tooltip.getBoundingClientRect();
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+    $tooltip.style.left = x + 'px';
+    $tooltip.style.top = y + 'px';
+  });
+  $gantt.addEventListener('mouseleave', () => { $tooltip.hidden = true; });
+
+  /* 시작 */
+  render();
+  scrollToToday();
+})();

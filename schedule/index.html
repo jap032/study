@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>작업 스케줄표</title>
+  <link rel="stylesheet" href="css/schedule.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1 class="toolbar__title">작업 스케줄표</h1>
+    <div class="toolbar__group">
+      <button type="button" class="btn btn--primary" data-action="project-add">+ 프로젝트 추가</button>
+      <button type="button" class="btn" data-action="member-manage">담당자 관리</button>
+    </div>
+    <div class="toolbar__group">
+      <input type="search" class="input toolbar__search" id="searchInput" placeholder="프로젝트 / 담당자 검색">
+      <select class="input" id="memberFilter" aria-label="담당자 필터">
+        <option value="">전체 담당자</option>
+      </select>
+    </div>
+    <div class="toolbar__group">
+      <button type="button" class="btn" data-action="expand-all">전체 펼치기</button>
+      <button type="button" class="btn" data-action="collapse-all">전체 접기</button>
+      <button type="button" class="btn" data-action="go-today">오늘</button>
+      <label class="toolbar__zoom">
+        배율
+        <select class="input" id="zoomSelect">
+          <option value="16">좁게</option>
+          <option value="26" selected>보통</option>
+          <option value="40">넓게</option>
+        </select>
+      </label>
+    </div>
+    <div class="toolbar__group toolbar__group--end">
+      <button type="button" class="btn" data-action="export">JSON 내보내기</button>
+      <label class="btn">
+        JSON 불러오기
+        <input type="file" accept="application/json" id="importInput" hidden>
+      </label>
+      <button type="button" class="btn btn--ghost" data-action="reset">샘플로 초기화</button>
+    </div>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <main class="gantt" id="gantt" aria-label="스케줄 차트"></main>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+  <dialog class="modal" id="modal">
+    <form method="dialog" class="modal__form" id="modalForm">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modalTitle"></h2>
+        <button type="button" class="modal__close" data-action="modal-close" aria-label="닫기">×</button>
+      </header>
+      <div class="modal__body" id="modalBody"></div>
+      <footer class="modal__foot" id="modalFoot"></footer>
+    </form>
+  </dialog>
+
+  <script src="js/schedule.js"></script>
+</body>
+</html>
