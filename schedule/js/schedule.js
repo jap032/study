@@ -370,7 +370,7 @@
         months += `<div class="gantt__month" style="left:${i * dayW}px;width:${span * dayW}px">${ym.replace('-', '.')}</div>`;
       }
       const cls = s === T ? ' gantt__day--today' : (wd === 0 || wd === 6 ? ' gantt__day--weekend' : '');
-      const label = dayW >= 22 ? `${day}<span style="font-size:9px;margin-left:1px">${WEEK[wd]}</span>` : (dayW >= 14 ? day : '');
+      const label = dayW >= 14 ? day : '';
       ds += `<div class="gantt__day${cls}" style="left:${i * dayW}px;width:${dayW}px" title="${s} (${WEEK[wd]})">${label}</div>`;
     }
     return `<div class="gantt__head">
