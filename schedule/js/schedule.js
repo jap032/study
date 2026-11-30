@@ -461,6 +461,7 @@
   let modalSubmit = null;
 
   function openModal(title, body, foot, onSubmit) {
+    membersAdded = false;
     $mTitle.textContent = title;
     $mBody.innerHTML = body;
     $mFoot.innerHTML = foot;
@@ -474,7 +475,37 @@
     return `<option value="">선택</option>` + groups.map(t => {
       const ms = data.members.filter(m => m.team === t.key);
       return ms.length ? `<optgroup label="${t.name}">${ms.map(m => `<option value="${m.id}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>` : '';
-    }).join('');
+    }).join('') + `<option value="__new__">+ 새 담당자 입력…</option>`;
+  }
+
+  // "+ 새 담당자 입력…" 선택 시 이름 입력칸 표시
+  document.addEventListener('change', e => {
+    const sel = e.target;
+    if (sel.name !== 'memberId') return;
+    const td = sel.closest('td');
+    let inp = td.querySelector('[name="newMember"]');
+    if (sel.value === '__new__') {
+      if (!inp) {
+        td.insertAdjacentHTML('beforeend', `<input class="input" name="newMember" placeholder="새 담당자 이름" style="margin-top:4px">`);
+        inp = td.querySelector('[name="newMember"]');
+      }
+      inp.focus();
+    } else if (inp) inp.remove();
+  });
+
+  // 행의 담당자 값 → memberId (새 이름이면 해당 단계 팀으로 담당자 등록)
+  let membersAdded = false;
+  function resolveMember(tr, team) {
+    const v = tr.querySelector('[name="memberId"]').value;
+    if (v !== '__new__') return v;
+    const name = (tr.querySelector('[name="newMember"]')?.value || '').trim();
+    if (!name) throw new Error('새 담당자 이름을 입력하세요.');
+    const found = data.members.find(m => m.name === name);
+    if (found) return found.id;
+    const m = { id: uid('m'), name, team };
+    data.members.push(m);
+    membersAdded = true;
+    return m.id;
   }
 
   function itemRowHtml(ph, i) {
@@ -489,12 +520,12 @@
   }
   const rolePresets = `<datalist id="rolePresets">${ROLE_PRESETS.map(r => `<option value="${r}">`).join('')}</datalist>`;
 
-  function readItemRows(tbody) {
+  function readItemRows(tbody, team) {
     const rows = [...tbody.querySelectorAll('tr[data-item]')];
     const items = [];
     for (const tr of rows) {
       const g = n => tr.querySelector(`[name="${n}"]`).value.trim();
-      const it = { id: tr.dataset.item, memberId: g('memberId'), role: g('role'), start: g('start'), end: g('end'), note: g('note') };
+      const it = { id: tr.dataset.item, memberId: resolveMember(tr, team), role: g('role'), start: g('start'), end: g('end'), note: g('note') };
       if (!it.memberId && !it.start && !it.end) continue; // 빈 행 무시
       if (!it.start || !it.end) throw new Error('시작일과 종료일을 모두 입력하세요.');
       if (it.end < it.start) throw new Error(`종료일이 시작일보다 빠릅니다. (${memberName(it.memberId)})`);
@@ -559,13 +590,13 @@
           if (!s && !e) return;
           if (!s || !e) throw new Error(`${PHASE_MAP[tr.dataset.phase].name}: 시작일과 종료일을 모두 입력하세요.`);
           if (e < s) throw new Error(`${PHASE_MAP[tr.dataset.phase].name}: 종료일이 시작일보다 빠릅니다.`);
-          p.phases[tr.dataset.phase].push({ id: uid('i'), memberId: g('memberId'), role: g('role'), start: s, end: e, note: '' });
+          p.phases[tr.dataset.phase].push({ id: uid('i'), memberId: resolveMember(tr, PHASE_MAP[tr.dataset.phase].team), role: g('role'), start: s, end: e, note: '' });
         });
         p.createdAt = Date.now();
         data.projects.push(p);
         ui.open[p.id] = true;
       }
-      return { project: p };
+      return { project: p, members: membersAdded };
     });
   }
 
@@ -583,10 +614,10 @@
     const foot = `<button type="button" class="btn" data-action="modal-close">취소</button>
       <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
     openModal(`${ph.name} 담당자 / 기간`, body, foot, () => {
-      p.phases[phaseKey] = readItemRows(document.getElementById('itemRows'));
+      p.phases[phaseKey] = readItemRows(document.getElementById('itemRows'), ph.team);
       ui.open[p.id] = true;
       if (p.phases[phaseKey].length > 1) ui.open[p.id + ':' + phaseKey] = true;
-      return { project: p };
+      return { project: p, members: membersAdded };
     });
   }
 
