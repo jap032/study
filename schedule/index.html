@@ -24,6 +24,15 @@
       <button type="button" class="btn" data-action="expand-all">전체 펼치기</button>
       <button type="button" class="btn" data-action="collapse-all">전체 접기</button>
       <button type="button" class="btn" data-action="go-today">오늘</button>
+    </div>
+    <div class="toolbar__group toolbar__range" role="group" aria-label="보기 기간">
+      <span class="toolbar__label">기간</span>
+      <input type="date" class="input" id="rangeStart" aria-label="보기 시작일">
+      <span aria-hidden="true">~</span>
+      <input type="date" class="input" id="rangeEnd" aria-label="보기 종료일">
+      <button type="button" class="btn btn--ghost" id="rangeClear">전체 기간</button>
+    </div>
+    <div class="toolbar__group">
       <label class="toolbar__zoom">
         배율
         <select class="input" id="zoomSelect">

@@ -194,13 +194,28 @@
     return data.projects.filter(p => {
       const allItems = PHASES.flatMap(ph => p.phases[ph.key]);
       if (filter.member && !allItems.some(i => i.memberId === filter.member)) return false;
+      // 보기 기간이 정해져 있으면 그 기간에 일정(또는 완료일)이 걸친 프로젝트만
+      const rg = userRange();
+      if (rg) {
+        const hit = allItems.some(i => i.start <= rg.end && i.end >= rg.start) || (p.doneDate && p.doneDate >= rg.start && p.doneDate <= rg.end);
+        if (!hit) return false;
+      }
       if (!q) return true;
       if ((p.name + ' ' + (p.client || '')).toLowerCase().includes(q)) return true;
       return allItems.some(i => memberName(i.memberId).toLowerCase().includes(q));
     });
   }
 
+  // 사용자가 지정한 보기 기간 (둘 다 있어야 적용)
+  function userRange() {
+    const a = ui.rangeStart, b = ui.rangeEnd;
+    if (!a || !b) return null;
+    return a <= b ? { start: a, end: b } : { start: b, end: a };
+  }
+
   function viewRange(projects) {
+    const rg = userRange();
+    if (rg) return rg;
     const T = todayStr();
     let s = addDays(T, -14), e = addDays(T, 45);
     projects.forEach(p => {
@@ -230,8 +245,11 @@
     renderLegend();
     renderMemberFilter();
 
-    const x = s => diffDays(view.start, s) * dayW;
-    const w = (s, e) => (diffDays(s, e) + 1) * dayW;
+    // 보기 기간 밖으로 나가는 막대는 기간 안쪽만 그림
+    const clampS = s => (s < view.start ? view.start : s);
+    const clampE = e => (e > view.end ? view.end : e);
+    const x = s => diffDays(view.start, clampS(s)) * dayW;
+    const w = (s, e) => Math.max(0, diffDays(clampS(s), clampE(e)) + 1) * dayW;
 
     let html = `<div class="gantt__inner" style="width:calc(var(--left-w) + ${view.width}px)">`;
     html += renderHead();
@@ -402,7 +420,7 @@
   }
 
   function milestoneHtml(p, x, top) {
-    if (!p.doneDate) return '';
+    if (!p.doneDate || p.doneDate < view.start || p.doneDate > view.end) return '';
     const left = x(p.doneDate) + view.dayW / 2;
     return `<div class="milestone" style="left:${left}px;top:${top}px" data-action="project-edit" data-id="${p.id}"
       data-tip="${esc(`<strong>완료(오픈)</strong>${esc(p.name)}<br>${p.doneDate}`)}"></div>
@@ -679,6 +697,22 @@
 
   document.getElementById('searchInput').addEventListener('input', e => { filter.q = e.target.value; render(); });
   document.getElementById('memberFilter').addEventListener('change', e => { filter.member = e.target.value; render(); });
+  const $rs = document.getElementById('rangeStart');
+  const $re = document.getElementById('rangeEnd');
+  $rs.value = ui.rangeStart || '';
+  $re.value = ui.rangeEnd || '';
+  const onRange = () => {
+    ui.rangeStart = $rs.value; ui.rangeEnd = $re.value;
+    saveUi(); render();
+    if (!userRange()) return;
+    $gantt.scrollLeft = 0;
+  };
+  $rs.addEventListener('change', onRange);
+  $re.addEventListener('change', onRange);
+  document.getElementById('rangeClear').addEventListener('click', () => {
+    $rs.value = ''; $re.value = ''; onRange(); scrollToToday();
+  });
+
   const $zoom = document.getElementById('zoomSelect');
   $zoom.value = String(ui.zoom || 26);
   $zoom.addEventListener('change', e => {

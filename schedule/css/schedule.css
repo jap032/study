@@ -425,3 +425,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sync--err { color: #c92a2a; background: color-mix(in srgb, #c92a2a 14%, transparent); }
 :root[data-theme="dark"] .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; } }
+
+/* 보기 기간 */
+.toolbar__label { color: var(--muted); }
+.toolbar__range .input { width: 140px; }
+.row__track { overflow: hidden; }
