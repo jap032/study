@@ -181,11 +181,12 @@
   }
   function projectStatus(p, summary) {
     const T = todayStr();
-    if (p.doneDate && p.doneDate < T) return { label: '완료', cls: 'badge--done' };
-    const cur = summary.filter(x => x.range.start <= T && T <= x.range.end).map(x => x.phase.name);
-    if (cur.length) return { label: cur.join('·'), cls: 'badge--progress' };
-    if (summary.length && summary[0].range.start > T) return { label: '대기', cls: '' };
-    return { label: '-', cls: '' };
+    // 완료: 검정 / 진행중: 담당 부서(단계) 색 / 대기: 회색
+    if (p.doneDate && p.doneDate < T) return [{ label: '완료', cls: 'badge--done' }];
+    const cur = summary.filter(x => x.range.start <= T && T <= x.range.end).map(x => x.phase);
+    if (cur.length) return cur.map(ph => ({ label: ph.name, cls: 'badge--phase' + (ph.light ? ' badge--light' : ''), color: ph.color }));
+    if (summary.length && summary[0].range.start > T) return [{ label: '대기', cls: '' }];
+    return [{ label: '-', cls: '' }];
   }
 
   function visibleProjects() {
@@ -258,7 +259,7 @@
           <button type="button" class="row__toggle" data-action="toggle-project" data-id="${p.id}" aria-expanded="${open}" aria-label="펼치기/접기">▶</button>
           <span class="row__name" title="${esc(p.name)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</span>
           ${ov.length ? `<span class="badge badge--overlap" title="${esc(ov.map(o => o.names.join('↔')).join(', '))}">겹침 ${ov.length}</span>` : ''}
-          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          ${st.map(b => `<span class="badge ${b.cls}"${b.color ? ` style="background:${b.color}"` : ''}>${esc(b.label)}</span>`).join('')}
           <button type="button" class="row__edit" data-action="project-edit" data-id="${p.id}">수정</button>
         </div>
         <div class="row__track" style="width:${view.width}px">`;

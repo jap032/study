@@ -226,7 +226,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--muted);
 }
 .badge--overlap { background: #fff4e6; color: #d9480f; }
-.badge--done { background: #e6fcf5; color: #0c8a5f; }
+.badge--done { background: #111827; color: #fff; }
+.badge--phase { color: #fff; }
+.badge--light { color: #3b2f00; }
 .badge--progress { background: #e7f0ff; color: var(--primary); }
 
 /* bars */
@@ -403,7 +405,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row:hover .row__left { background: var(--row-hover, #f7f9ff); }
 .milestone { background: var(--ink-strong, #111827); }
 .milestone-label { color: var(--ink-strong, #111827); }
-.badge { background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.badge:not(.badge--done):not(.badge--phase):not(.badge--overlap) { background: color-mix(in srgb, var(--muted) 16%, transparent); }
 
 /* 알림 토스트 */
 .toast {
@@ -421,3 +423,5 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sync--ok { color: #0c8a5f; background: color-mix(in srgb, #12b886 16%, transparent); }
 .sync--busy { color: var(--primary); }
 .sync--err { color: #c92a2a; background: color-mix(in srgb, #c92a2a 14%, transparent); }
+:root[data-theme="dark"] .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; } }
