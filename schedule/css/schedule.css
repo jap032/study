@@ -411,3 +411,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 10px 16px; border-radius: 8px; background: #c92a2a; color: #fff; font-size: 13px;
   box-shadow: 0 8px 24px rgba(0,0,0,.25);
 }
+
+.toast--ok { background: #0c8a5f; }
+.toast[hidden] { display: none; }
+
+/* 저장 상태 */
+.sync { margin-right: 8px; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.sync:empty { display: none; }
+.sync--ok { color: #0c8a5f; background: color-mix(in srgb, #12b886 16%, transparent); }
+.sync--busy { color: var(--primary); }
+.sync--err { color: #c92a2a; background: color-mix(in srgb, #c92a2a 14%, transparent); }

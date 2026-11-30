@@ -107,9 +107,12 @@
   }
 
   /* ---------- 상태 ---------- */
-  let data = load();
+  // 아티팩트(claude.ai) 안에서는 팀 공유 DB 를 쓰고, 그 외(로컬 파일)에서는 localStorage 를 씀
+  const inArtifact = typeof window.claude?.use === 'function';
+  let data = inArtifact ? { members: [], projects: [] } : load();
   let ui = loadUi(); // { open: { [projectId]: true, [projectId:phase]: true }, zoom }
   const filter = { q: '', member: '' };
+  let loading = inArtifact;
 
   function load() {
     try {
@@ -122,11 +125,11 @@
     try { return JSON.parse(localStorage.getItem(UI_KEY)) || { open: {}, zoom: 26 }; }
     catch (e) { return { open: {}, zoom: 26 }; }
   }
-  function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      localStorage.setItem(UI_KEY, JSON.stringify(ui));
-    } catch (e) { /* ignore */ }
+  function saveUi() {
+    try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) { /* ignore */ }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
   }
   function normalize(d) {
     d.members = Array.isArray(d.members) ? d.members : [];
@@ -233,8 +236,13 @@
     html += renderHead();
     html += renderBg();
 
-    if (!projects.length) {
-      html += `<div class="empty">${data.projects.length ? '검색 결과가 없습니다.' : '프로젝트가 없습니다. “+ 프로젝트 추가”로 시작하세요.'}</div>`;
+    if (loading) {
+      html += `<div class="empty">스케줄을 불러오는 중…</div>`;
+    } else if (!projects.length) {
+      html += data.projects.length
+        ? `<div class="empty">검색 결과가 없습니다.</div>`
+        : `<div class="empty">프로젝트가 없습니다. “+ 프로젝트 추가”로 시작하거나
+            <button type="button" class="btn btn--sm" data-action="reset">샘플 데이터 넣기</button></div>`;
     }
 
     projects.forEach(p => {
@@ -534,9 +542,11 @@
           if (e < s) throw new Error(`${PHASE_MAP[tr.dataset.phase].name}: 종료일이 시작일보다 빠릅니다.`);
           p.phases[tr.dataset.phase].push({ id: uid('i'), memberId: g('memberId'), role: g('role'), start: s, end: e, note: '' });
         });
+        p.createdAt = Date.now();
         data.projects.push(p);
         ui.open[p.id] = true;
       }
+      return { project: p };
     });
   }
 
@@ -557,6 +567,7 @@
       p.phases[phaseKey] = readItemRows(document.getElementById('itemRows'));
       ui.open[p.id] = true;
       if (p.phases[phaseKey].length > 1) ui.open[p.id + ':' + phaseKey] = true;
+      return { project: p };
     });
   }
 
@@ -583,7 +594,9 @@
         if (!name) return;
         list.push({ id: tr.dataset.member, name, team: tr.querySelector('[name="team"]').value });
       });
+      const removed = data.members.filter(m => !list.some(n => n.id === m.id)).map(m => m.id);
       data.members = list;
+      return { members: true, removed };
     });
     openMemberModal.row = row;
   }
@@ -599,10 +612,11 @@
     return false;
   }
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ok) {
     let t = document.querySelector('.toast');
     if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'alert'); document.body.appendChild(t); }
     t.textContent = msg; t.hidden = false;
+    t.classList.toggle('toast--ok', !!ok);
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
   }
 
@@ -612,16 +626,16 @@
     if (!el) return;
     const { action, id } = el.dataset;
     switch (action) {
-      case 'toggle-project': ui.open[id] = !ui.open[id]; save(); render(); break;
+      case 'toggle-project': ui.open[id] = !ui.open[id]; saveUi(); render(); break;
       case 'toggle-phase': {
         const [pid] = id.split(':');
         ui.open[pid] = true;
-        ui.open[id] = !ui.open[id]; save(); render(); break;
+        ui.open[id] = !ui.open[id]; saveUi(); render(); break;
       }
       case 'expand-all':
         data.projects.forEach(p => { ui.open[p.id] = true; PHASES.forEach(ph => { if (p.phases[ph.key].length) ui.open[p.id + ':' + ph.key] = true; }); });
-        save(); render(); break;
-      case 'collapse-all': ui.open = {}; save(); render(); break;
+        saveUi(); render(); break;
+      case 'collapse-all': ui.open = {}; saveUi(); render(); break;
       case 'go-today': scrollToToday(); break;
       case 'project-add': openProjectModal(); break;
       case 'project-edit': openProjectModal(id); break;
@@ -631,7 +645,7 @@
       case 'project-delete':
         if (armed(el, '한 번 더 누르면 삭제')) {
           data.projects = data.projects.filter(p => p.id !== id);
-          save(); closeModal(); render();
+          persist({ removeProject: id }); closeModal(); render();
         }
         break;
       case 'row-add': {
@@ -646,7 +660,7 @@
       case 'row-remove': el.closest('tr').remove(); break;
       case 'export': exportJson(); break;
       case 'reset':
-        if (armed(el, '한 번 더 누르면 초기화')) { data = sampleData(); ui.open = {}; save(); render(); }
+        if (armed(el, '한 번 더 누르면 초기화')) { const prev = data; data = sampleData(); ui.open = {}; saveUi(); persist({ replaceAll: prev }); render(); }
         break;
     }
   });
@@ -655,8 +669,8 @@
     e.preventDefault();
     if (!modalSubmit) return closeModal();
     try {
-      modalSubmit();
-      save(); closeModal(); render();
+      const change = modalSubmit();
+      saveUi(); persist(change || {}); closeModal(); render();
     } catch (err) {
       toast(err.message);
     }
@@ -668,7 +682,7 @@
   $zoom.value = String(ui.zoom || 26);
   $zoom.addEventListener('change', e => {
     const center = ($gantt.scrollLeft + $gantt.clientWidth / 2) / (view?.dayW || 26);
-    ui.zoom = +e.target.value; save(); render();
+    ui.zoom = +e.target.value; saveUi(); render();
     $gantt.scrollLeft = center * view.dayW - $gantt.clientWidth / 2;
   });
 
@@ -677,18 +691,27 @@
     if (!f) return;
     const r = new FileReader();
     r.onload = () => {
-      try { data = normalize(JSON.parse(r.result)); save(); render(); }
+      try { const prev = data; data = normalize(JSON.parse(r.result)); persist({ replaceAll: prev }); render(); toast('불러왔습니다.', true); }
       catch (err) { toast('JSON 파일을 읽을 수 없습니다.'); }
       e.target.value = '';
     };
     r.readAsText(f);
   });
 
-  function exportJson() {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  async function exportJson() {
+    const filename = `schedule-${todayStr()}.json`;
+    const json = JSON.stringify(data, null, 2);
+    if (inArtifact) {
+      const dl = await window.claude.use('downloads');
+      if (!dl) return toast('이 화면에서는 파일 저장을 사용할 수 없습니다.');
+      try { await dl.save({ filename, data: json }); }
+      catch (err) { if (err?.code !== 'declined') toast('파일을 저장하지 못했습니다.'); }
+      return;
+    }
+    const blob = new Blob([json], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `schedule-${todayStr()}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -714,7 +737,82 @@
   });
   $gantt.addEventListener('mouseleave', () => { $tooltip.hidden = true; });
 
+  /* ---------- 저장소 (로컬 / 팀 공유 DB) ---------- */
+  const $sync = document.getElementById('syncStatus');
+  let db = null;           // 공유 DB 네임스페이스 (아티팩트 안에서만)
+  let queue = Promise.resolve();
+  let pending = 0;
+
+  function setSync(text, cls) { $sync.textContent = text; $sync.className = 'sync' + (cls ? ' sync--' + cls : ''); }
+  const plain = o => JSON.parse(JSON.stringify(o));
+  const projectBody = p => { const { id, ...rest } = plain(p); return rest; };
+
+  // 쓰기는 한 번에 하나씩 순서대로
+  function enqueue(fn) {
+    pending++; setSync('저장 중…', 'busy');
+    queue = queue.then(fn).catch(err => {
+      toast(err?.code === 'permission_denied' || err?.code === 'not_granted'
+        ? '편집 권한이 없어 저장되지 않았습니다.' : '저장하지 못했습니다. 잠시 후 다시 시도하세요.');
+    }).finally(() => { if (--pending === 0) setSync('팀 공유 · 실시간 저장됨', 'ok'); });
+  }
+
+  function persist(change) {
+    if (!db) return saveLocal();
+    if (change.project) {
+      const p = change.project;
+      enqueue(() => db.doc('projects/' + p.id).set(projectBody(p)));
+    }
+    if (change.removeProject) enqueue(() => db.doc('projects/' + change.removeProject).delete());
+    if (change.members) {
+      data.members.forEach((m, i) => enqueue(() => db.doc('members/' + m.id).set({ name: m.name, team: m.team, order: i })));
+      (change.removed || []).forEach(id => enqueue(() => db.doc('members/' + id).delete()));
+    }
+    if (change.replaceAll) {
+      const prev = change.replaceAll;
+      const now = Date.now();
+      prev.projects.filter(p => !data.projects.some(n => n.id === p.id))
+        .forEach(p => enqueue(() => db.doc('projects/' + p.id).delete()));
+      prev.members.filter(m => !data.members.some(n => n.id === m.id))
+        .forEach(m => enqueue(() => db.doc('members/' + m.id).delete()));
+      data.members.forEach((m, i) => enqueue(() => db.doc('members/' + m.id).set({ name: m.name, team: m.team, order: i })));
+      data.projects.forEach((p, i) => { p.createdAt = p.createdAt || now + i; enqueue(() => db.doc('projects/' + p.id).set(projectBody(p))); });
+    }
+  }
+
+  async function connect() {
+    setSync('불러오는 중…', 'busy');
+    try { db = await window.claude.use('db'); } catch (e) { db = null; }
+    if (!db) {
+      // 공유 DB 를 쓸 수 없는 보기: 이 브라우저에만 저장
+      loading = false; data = load();
+      setSync('이 브라우저에만 저장', '');
+      render(); scrollToToday();
+      return;
+    }
+    let gotM = false, gotP = false, first = true;
+    const timer = setTimeout(() => { if (loading) setSync('데이터 서버에 연결할 수 없습니다', 'err'); }, 10000);
+    const done = () => {
+      if (!(gotM && gotP)) return;
+      loading = false; clearTimeout(timer);
+      if (!pending) setSync('팀 공유 · 실시간 저장됨', 'ok');
+      render();
+      if (first) { first = false; scrollToToday(); }
+    };
+    const fail = () => { clearTimeout(timer); loading = false; setSync('데이터를 불러오지 못했습니다', 'err'); render(); };
+    db.collection('members').orderBy('order').onSnapshot(snap => {
+      data.members = snap.docs.map(d => ({ id: d.id, ...plain(d.data()) }));
+      if (!snap.metadata.fromCache) gotM = true;
+      done();
+    }, fail);
+    db.collection('projects').orderBy('createdAt').onSnapshot(snap => {
+      data.projects = normalize({ projects: snap.docs.map(d => ({ id: d.id, ...plain(d.data()) })) }).projects;
+      if (!snap.metadata.fromCache) gotP = true;
+      done();
+    }, fail);
+  }
+
   /* 시작 */
   render();
-  scrollToToday();
+  if (inArtifact) connect();
+  else { setSync('이 브라우저에 저장', ''); scrollToToday(); }
 })();
