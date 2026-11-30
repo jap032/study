@@ -81,7 +81,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .legend__item { display: inline-flex; align-items: center; gap: 6px; }
 .legend__swatch { width: 14px; height: 10px; border-radius: 3px; }
 .legend__swatch--overlap {
-  background: repeating-linear-gradient(45deg, #e8590c 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(45deg, #868e96 0 2px, transparent 2px 5px);
 }
 .legend__swatch--today { width: 2px; height: 14px; background: var(--today); border-radius: 0; }
 
@@ -362,7 +362,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .overlap--strip {
   top: 33px;
   height: 5px;
-  background: repeating-linear-gradient(45deg, #e8590c 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(45deg, #868e96 0 2px, transparent 2px 5px);
   border-radius: 2px;
 }
 .span-line {

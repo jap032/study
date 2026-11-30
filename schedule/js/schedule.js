@@ -23,10 +23,10 @@
 
   const PHASES = [
     { key: 'plan',   name: '기획',          team: 'plan',   color: '#7c6cf2' },
-    { key: 'design', name: '디자인',        team: 'design', color: '#e8590c' },
-    { key: 'pub',    name: '퍼블',          team: 'pub',    color: '#12b886' },
-    { key: 'dev',    name: '개발',          team: 'dev',    color: '#1c7ed6' },
-    { key: 'lang',   name: '퍼블 언어추가', team: 'pub',    color: '#f2b705', light: true }
+    { key: 'design', name: '디자인',        team: 'design', color: '#12b886' },
+    { key: 'pub',    name: '퍼블',          team: 'pub',    color: '#f2b705', light: true },
+    { key: 'dev',    name: '개발',          team: 'dev',    color: '#e64980' },
+    { key: 'lang',   name: '퍼블 언어추가', team: 'pub',    color: '#f76707' }
   ];
   const PHASE_MAP = Object.fromEntries(PHASES.map(p => [p.key, p]));
   const TEAMS = [
