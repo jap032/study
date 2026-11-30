@@ -15,7 +15,11 @@
       <button type="button" class="btn" data-action="member-manage">담당자 관리</button>
     </div>
     <div class="toolbar__group">
-      <input type="search" class="input toolbar__search" id="searchInput" placeholder="프로젝트 / 담당자 검색">
+      <form class="search" id="searchForm" role="search">
+        <input type="search" class="input toolbar__search" id="searchInput" placeholder="프로젝트 / 담당자 검색" aria-label="프로젝트 검색">
+        <button type="submit" class="btn">검색</button>
+        <span class="search__count" id="searchCount" aria-live="polite"></span>
+      </form>
       <select class="input" id="memberFilter" aria-label="담당자 필터">
         <option value="">전체 담당자</option>
       </select>

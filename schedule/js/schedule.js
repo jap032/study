@@ -726,7 +726,17 @@
     }
   });
 
-  document.getElementById('searchInput').addEventListener('input', e => { filter.q = e.target.value; render(); });
+  // 검색: 버튼/Enter 로 적용, 입력을 지우면 바로 전체 보기
+  const $search = document.getElementById('searchInput');
+  const $count = document.getElementById('searchCount');
+  function applySearch() {
+    filter.q = $search.value;
+    render();
+    $count.textContent = filter.q.trim() ? `${visibleProjects().length}건` : '';
+    if (filter.q.trim()) $gantt.scrollTop = 0;
+  }
+  document.getElementById('searchForm').addEventListener('submit', e => { e.preventDefault(); applySearch(); });
+  $search.addEventListener('input', () => { if (!$search.value) applySearch(); });
   document.getElementById('memberFilter').addEventListener('change', e => { filter.member = e.target.value; render(); });
   const $rs = document.getElementById('rangeStart');
   const $re = document.getElementById('rangeEnd');
