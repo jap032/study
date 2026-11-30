@@ -252,11 +252,15 @@
       `<span class="dept__item" style="--c:${d.color}">${esc(d.name)}</span>`).join('')}</span>`;
   }
 
+  // 완료 프로젝트: 완료일이 지났거나 담당팀이 "완료"
+  const isDone = p => (p.doneDate && p.doneDate < todayStr()) || String(p.dept || '').trim() === '완료';
+
   function visibleProjects() {
     const q = filter.q.trim().toLowerCase();
     return data.projects.filter(p => {
       const allItems = PHASES.flatMap(ph => p.phases[ph.key]);
       if (filter.member && !allItems.some(i => i.memberId === filter.member)) return false;
+      if (ui.hideDone && isDone(p)) return false;
       // 보기 기간이 정해져 있으면 그 기간에 일정(또는 완료일)이 걸친 프로젝트만
       const rg = userRange();
       if (rg) {
@@ -298,6 +302,15 @@
   const $tooltip = document.getElementById('tooltip');
   let view = null; // { start, end, days, dayW, width }
 
+  function syncHideDone() {
+    const cb = document.getElementById('hideDone');
+    const lb = document.getElementById('hideDoneCount');
+    if (!cb) return;
+    cb.checked = !!ui.hideDone;
+    const n = data.projects.filter(isDone).length;
+    lb.textContent = n ? `(${n})` : '';
+  }
+
   // 펼쳐진 프로젝트가 하나라도 있으면 토글 버튼은 "전체 접기"
   const anyOpen = () => data.projects.some(p => ui.open[p.id]);
   function syncToggleAll() {
@@ -310,6 +323,7 @@
 
   function render() {
     syncToggleAll();
+    syncHideDone();
     const dayW = +ui.zoom || 26;
     document.documentElement.style.setProperty('--day-w', dayW + 'px');
     const projects = visibleProjects();
@@ -334,7 +348,7 @@
       html += `<div class="empty">스케줄을 불러오는 중…</div>`;
     } else if (!projects.length) {
       html += data.projects.length
-        ? `<div class="empty">검색 결과가 없습니다.</div>`
+        ? `<div class="empty">${ui.hideDone && data.projects.every(isDone) ? '모든 프로젝트가 완료되어 숨겨져 있습니다.' : '검색 결과가 없습니다.'}</div>`
         : `<div class="empty">프로젝트가 없습니다. “+ 프로젝트 추가”로 시작하거나
             <button type="button" class="btn btn--sm" data-action="reset">샘플 데이터 넣기</button></div>`;
     }
@@ -908,6 +922,8 @@
   document.getElementById('rangeClear').addEventListener('click', () => {
     $rs.value = ''; $re.value = ''; onRange(); scrollToToday();
   });
+
+  document.getElementById('hideDone').addEventListener('change', e => { ui.hideDone = e.target.checked; saveUi(); render(); });
 
   const $zoom = document.getElementById('zoomSelect');
   $zoom.value = String(ui.zoom || 26);

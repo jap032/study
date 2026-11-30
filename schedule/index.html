@@ -27,6 +27,9 @@
     </div>
     <div class="toolbar__group">
       <button type="button" class="btn" data-action="toggle-all" id="toggleAll" aria-pressed="false">전체 펼치기</button>
+      <label class="check" title="완료일이 지났거나 담당팀이 '완료'인 프로젝트를 숨깁니다">
+        <input type="checkbox" id="hideDone"> 완료 숨기기 <span class="check__count" id="hideDoneCount"></span>
+      </label>
       <button type="button" class="btn" data-action="go-today">오늘</button>
     </div>
     <div class="toolbar__group toolbar__range" role="group" aria-label="보기 기간">
