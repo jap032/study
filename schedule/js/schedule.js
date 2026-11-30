@@ -589,6 +589,23 @@
   }
   const countAssign = id => data.projects.reduce((n, p) => n + PHASES.reduce((k, ph) => k + p.phases[ph.key].filter(i => i.memberId === id).length, 0), 0);
 
+  /* 확인 대화상자 대신: 버튼을 두 번 눌러 확정 (샌드박스 환경에서도 동작) */
+  function armed(el, msg) {
+    if (el.dataset.armed) return true;
+    el.dataset.armed = '1';
+    const old = el.textContent;
+    el.textContent = msg;
+    setTimeout(() => { delete el.dataset.armed; el.textContent = old; }, 3000);
+    return false;
+  }
+  let toastTimer;
+  function toast(msg) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'alert'); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+  }
+
   /* ---------- 이벤트 ---------- */
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-action]');
@@ -612,7 +629,7 @@
       case 'member-manage': openMemberModal(); break;
       case 'modal-close': closeModal(); break;
       case 'project-delete':
-        if (confirm('이 프로젝트를 삭제할까요?')) {
+        if (armed(el, '한 번 더 누르면 삭제')) {
           data.projects = data.projects.filter(p => p.id !== id);
           save(); closeModal(); render();
         }
@@ -629,7 +646,7 @@
       case 'row-remove': el.closest('tr').remove(); break;
       case 'export': exportJson(); break;
       case 'reset':
-        if (confirm('현재 데이터를 지우고 샘플 데이터로 초기화할까요?')) { data = sampleData(); ui.open = {}; save(); render(); }
+        if (armed(el, '한 번 더 누르면 초기화')) { data = sampleData(); ui.open = {}; save(); render(); }
         break;
     }
   });
@@ -641,7 +658,7 @@
       modalSubmit();
       save(); closeModal(); render();
     } catch (err) {
-      alert(err.message);
+      toast(err.message);
     }
   });
 
@@ -661,7 +678,7 @@
     const r = new FileReader();
     r.onload = () => {
       try { data = normalize(JSON.parse(r.result)); save(); render(); }
-      catch (err) { alert('JSON 파일을 읽을 수 없습니다.'); }
+      catch (err) { toast('JSON 파일을 읽을 수 없습니다.'); }
       e.target.value = '';
     };
     r.readAsText(f);
