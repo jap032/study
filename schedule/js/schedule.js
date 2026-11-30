@@ -239,8 +239,10 @@
     return String(v || '').split(/[+/,·\s]+/).filter(Boolean).map(t => {
       const hit = DEPT_TOKENS.find(([re]) => re.test(t));
       if (!hit) return { name: t, color: '#868e96' };
+      // 이름은 입력한 그대로(짧게), 색은 설정값
       const o = styleOf(hit[1]);
-      return { name: o.name, color: o.color };
+      const full = { 기: '기획', 디: '디자인', 퍼: '퍼블', 개: '개발' }[t] || t;
+      return { name: full, color: o.color };
     });
   }
   function deptHtml(v) {
@@ -349,9 +351,11 @@
         <div class="row__left">
           <button type="button" class="row__toggle" data-action="toggle-project" data-id="${p.id}" aria-expanded="${open}" aria-label="펼치기/접기">▶</button>
           <span class="row__name" title="${esc(p.name)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</span>
-          ${deptHtml(p.dept)}
           ${ov.length ? `<span class="badge badge--overlap" title="${esc(ov.map(o => o.names.join('↔')).join(', '))}">겹침 ${ov.length}</span>` : ''}
-          ${st.map(b => `<span class="badge ${b.cls}"${b.color ? ` style="background:${b.color}"` : ''}>${esc(b.label)}</span>`).join('')}
+          <span class="status" title="담당팀 / 일정 기준 상태">
+            ${deptHtml(p.dept)}${p.dept ? '<span class="status__sep" aria-hidden="true">/</span>' : ''}
+            ${st.map(b => `<span class="badge ${b.cls}"${b.color ? ` style="background:${b.color}"` : ''}>${esc(b.label)}</span>`).join('')}
+          </span>
           <button type="button" class="row__edit" data-action="project-edit" data-id="${p.id}">수정</button>
         </div>
         <div class="row__track" style="width:${view.width}px">`;

@@ -449,3 +449,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* 설정 팝업 */
 .color-input { width: 40px; height: 30px; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: none; cursor: pointer; }
 .bar-sample { display: inline-block; min-width: 80px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+/* 상태: 담당팀 / 일정 기준 상태 */
+.status { display: inline-flex; flex: none; align-items: center; gap: 3px; }
+.status__sep { margin: 0 1px; color: var(--muted); font-weight: 400; }
