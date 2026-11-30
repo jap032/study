@@ -36,6 +36,40 @@
     { key: 'dev',    name: '개발팀' }
   ];
   const TEAM_MAP = Object.fromEntries(TEAMS.map(t => [t.key, t.name]));
+
+  /* ---------- 설정 (단계 색상/명칭, 팀 명칭) ----------
+   * data.settings = { phases: { plan: {name, color}, ..., qa: {...}, done: {...} }, teams: { plan: '기획팀', ... } }
+   * 비어 있는 값은 기본값 사용 */
+  const EXTRA = { qa: { key: 'qa', name: '검수', color: '#495057' }, done: { key: 'done', name: '완료', color: '#111827' } };
+  const STYLE_KEYS = [...PHASES.map(p => p.key), 'qa', 'done'];
+  const DEFAULTS = {
+    phases: Object.fromEntries([...PHASES, EXTRA.qa, EXTRA.done].map(p => [p.key, { name: p.name, color: p.color }])),
+    teams: Object.fromEntries(TEAMS.map(t => [t.key, t.name]))
+  };
+  const styleOf = k => PHASE_MAP[k] || EXTRA[k];
+  // 밝은 색이면 글자를 어둡게
+  function isLight(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return false;
+    const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66;
+  }
+  function applySettings() {
+    const st = data.settings || {};
+    STYLE_KEYS.forEach(k => {
+      const o = styleOf(k), d = DEFAULTS.phases[k], v = st.phases?.[k] || {};
+      o.name = (v.name || '').trim() || d.name;
+      o.color = /^#[0-9a-f]{6}$/i.test(v.color || '') ? v.color : d.color;
+      o.light = isLight(o.color);
+    });
+    TEAMS.forEach(t => {
+      t.name = (st.teams?.[t.key] || '').trim() || DEFAULTS.teams[t.key];
+      TEAM_MAP[t.key] = t.name;
+    });
+    const root = document.documentElement.style;
+    root.setProperty('--done-color', EXTRA.done.color);
+    root.setProperty('--done-text', EXTRA.done.light ? '#1f2430' : '#fff');
+  }
   const ROLE_PRESETS = ['메인', '서브', '상세페이지', '검수'];
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   const DAY_MS = 86400000;
@@ -134,6 +168,7 @@
   function normalize(d) {
     d.members = Array.isArray(d.members) ? d.members : [];
     d.projects = Array.isArray(d.projects) ? d.projects : [];
+    d.settings = d.settings && typeof d.settings === 'object' ? d.settings : {};
     d.projects.forEach(p => {
       p.phases = p.phases || {};
       PHASES.forEach(ph => { p.phases[ph.key] = Array.isArray(p.phases[ph.key]) ? p.phases[ph.key] : []; });
@@ -182,11 +217,37 @@
   function projectStatus(p, summary) {
     const T = todayStr();
     // 완료: 검정 / 진행중: 담당 부서(단계) 색 / 대기: 회색
-    if (p.doneDate && p.doneDate < T) return [{ label: '완료', cls: 'badge--done' }];
+    if (p.doneDate && p.doneDate < T) return [{ label: EXTRA.done.name, cls: 'badge--done' }];
     const cur = summary.filter(x => x.range.start <= T && T <= x.range.end).map(x => x.phase);
     if (cur.length) return cur.map(ph => ({ label: ph.name, cls: 'badge--phase' + (ph.light ? ' badge--light' : ''), color: ph.color }));
     if (summary.length && summary[0].range.start > T) return [{ label: '대기', cls: '' }];
     return [{ label: '-', cls: '' }];
+  }
+
+  /* 담당팀 (구글시트 E열): 사람이 직접 정하는 현재 담당 부서. 예) 검수, 기획, 디자인+퍼, 기+디+퍼 */
+  const DEPT_PRESETS = ['기획', '디자인', '퍼블', '개발', '퍼블언어', '검수', '완료', '디자인+퍼블', '기획+디자인+퍼블'];
+  const DEPT_TOKENS = [
+    [/^(퍼블언어|언어)$/, 'lang'],
+    [/^(기|기획)$/, 'plan'],
+    [/^(디|디자인)$/, 'design'],
+    [/^(퍼|퍼블)$/, 'pub'],
+    [/^(개|개발)$/, 'dev'],
+    [/^검수$/, 'qa'],
+    [/^완료$/, 'done']
+  ];
+  function deptParts(v) {
+    return String(v || '').split(/[+/,·\s]+/).filter(Boolean).map(t => {
+      const hit = DEPT_TOKENS.find(([re]) => re.test(t));
+      if (!hit) return { name: t, color: '#868e96' };
+      const o = styleOf(hit[1]);
+      return { name: o.name, color: o.color };
+    });
+  }
+  function deptHtml(v) {
+    const parts = deptParts(v);
+    if (!parts.length) return '';
+    return `<span class="dept" title="담당팀: ${esc(v)}">${parts.map(d =>
+      `<span class="dept__item" style="--c:${d.color}">${esc(d.name)}</span>`).join('')}</span>`;
   }
 
   function visibleProjects() {
@@ -202,6 +263,7 @@
       }
       if (!q) return true;
       if ((p.name + ' ' + (p.client || '')).toLowerCase().includes(q)) return true;
+      if ((p.dept || '').toLowerCase().includes(q)) return true;
       return allItems.some(i => memberName(i.memberId).toLowerCase().includes(q));
     });
   }
@@ -234,7 +296,18 @@
   const $tooltip = document.getElementById('tooltip');
   let view = null; // { start, end, days, dayW, width }
 
+  // 펼쳐진 프로젝트가 하나라도 있으면 토글 버튼은 "전체 접기"
+  const anyOpen = () => data.projects.some(p => ui.open[p.id]);
+  function syncToggleAll() {
+    const b = document.getElementById('toggleAll');
+    if (!b) return;
+    const open = anyOpen();
+    b.textContent = open ? '전체 접기' : '전체 펼치기';
+    b.setAttribute('aria-pressed', String(open));
+  }
+
   function render() {
+    syncToggleAll();
     const dayW = +ui.zoom || 26;
     document.documentElement.style.setProperty('--day-w', dayW + 'px');
     const projects = visibleProjects();
@@ -276,6 +349,7 @@
         <div class="row__left">
           <button type="button" class="row__toggle" data-action="toggle-project" data-id="${p.id}" aria-expanded="${open}" aria-label="펼치기/접기">▶</button>
           <span class="row__name" title="${esc(p.name)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</span>
+          ${deptHtml(p.dept)}
           ${ov.length ? `<span class="badge badge--overlap" title="${esc(ov.map(o => o.names.join('↔')).join(', '))}">겹침 ${ov.length}</span>` : ''}
           ${st.map(b => `<span class="badge ${b.cls}"${b.color ? ` style="background:${b.color}"` : ''}>${esc(b.label)}</span>`).join('')}
           <button type="button" class="row__edit" data-action="project-edit" data-id="${p.id}">수정</button>
@@ -423,8 +497,8 @@
     if (!p.doneDate || p.doneDate < view.start || p.doneDate > view.end) return '';
     const left = x(p.doneDate) + view.dayW / 2;
     return `<div class="milestone" style="left:${left}px;top:${top}px" data-action="project-edit" data-id="${p.id}"
-      data-tip="${esc(`<strong>완료(오픈)</strong>${esc(p.name)}<br>${p.doneDate}`)}"></div>
-      <span class="milestone-label" style="left:${left + 12}px;top:${top}px">완료 ${short(p.doneDate)}</span>`;
+      data-tip="${esc(`<strong>${esc(EXTRA.done.name)}(오픈)</strong>${esc(p.name)}<br>${p.doneDate}`)}"></div>
+      <span class="milestone-label" style="left:${left + 12}px;top:${top}px">${esc(EXTRA.done.name)} ${short(p.doneDate)}</span>`;
   }
 
   function tipPhase(p, ph, items, range) {
@@ -438,9 +512,10 @@
   function renderLegend() {
     document.getElementById('legend').innerHTML =
       PHASES.map(p => `<span class="legend__item"><span class="legend__swatch" style="background:${p.color}"></span>${p.name}</span>`).join('') +
-      `<span class="legend__item"><span class="legend__swatch" style="background:#111827;width:10px;transform:rotate(45deg)"></span>완료(오픈)</span>
+      `<span class="legend__item"><span class="legend__swatch" style="background:var(--done-color);width:10px;transform:rotate(45deg)"></span>${esc(EXTRA.done.name)}(오픈)</span>
        <span class="legend__item"><span class="legend__swatch legend__swatch--overlap"></span>겹치는 구간</span>
-       <span class="legend__item"><span class="legend__swatch legend__swatch--today"></span>오늘</span>`;
+       <span class="legend__item"><span class="legend__swatch legend__swatch--today"></span>오늘</span>
+       <span class="legend__item"><span class="dept"><span class="dept__item" style="--c:#868e96">담당팀</span></span>테두리 = 담당팀 · 채움 = 일정 기준 상태</span>`;
   }
 
   function renderMemberFilter() {
@@ -544,6 +619,8 @@
       <div class="form-field"><label for="fName">프로젝트명 *</label><input class="input" id="fName" required value="${esc(p.name)}"></div>
       <div class="form-field"><label for="fClient">고객사</label><input class="input" id="fClient" value="${esc(p.client || '')}"></div>
       <div class="form-field"><label for="fDone">완료(오픈)일</label><input class="input" type="date" id="fDone" value="${p.doneDate || ''}"></div>
+      <div class="form-field"><label for="fDept">담당팀 (현재 단계)</label><input class="input" id="fDept" list="deptPresets" value="${esc(p.dept || '')}" placeholder="예) 검수, 디자인+퍼블">
+        <datalist id="deptPresets">${DEPT_PRESETS.map(d => `<option value="${d}">`).join('')}</datalist></div>
       <div class="form-field"><label for="fMemo">메모</label><input class="input" id="fMemo" value="${esc(p.memo || '')}"></div>
     </div>`;
 
@@ -583,6 +660,7 @@
       p.client = document.getElementById('fClient').value.trim();
       p.doneDate = document.getElementById('fDone').value;
       p.memo = document.getElementById('fMemo').value.trim();
+      p.dept = document.getElementById('fDept').value.trim();
       if (isNew) {
         $mBody.querySelectorAll('tr[data-phase]').forEach(tr => {
           const g = n => tr.querySelector(`[name="${n}"]`).value.trim();
@@ -619,6 +697,70 @@
       if (p.phases[phaseKey].length > 1) ui.open[p.id + ':' + phaseKey] = true;
       return { project: p, members: membersAdded };
     });
+  }
+
+  /* 설정: 단계 색상/명칭, 팀 명칭 */
+  function openSettingsModal() {
+    const row = k => {
+      const o = styleOf(k);
+      const label = { qa: '검수 (담당팀 표시)', done: '완료 (마일스톤/상태)' }[k] || '단계';
+      return `<tr data-key="${k}">
+        <td><input type="color" class="color-input" name="color" value="${o.color}" aria-label="${esc(o.name)} 색상"></td>
+        <td><input class="input" name="name" value="${esc(o.name)}" placeholder="${esc(DEFAULTS.phases[k].name)}"></td>
+        <td class="settings__preview"><span class="bar-sample" style="background:${o.color};color:${o.light ? '#3b2f00' : '#fff'}">${esc(o.name)}</span></td>
+        <td style="color:var(--muted);font-size:12px">${label}</td>
+        <td><button type="button" class="btn btn--sm btn--ghost" data-action="settings-row-reset">기본값</button></td>
+      </tr>`;
+    };
+    const body = `<h3 class="section-title">단계 색상 · 명칭</h3>
+      <table class="edit-table">
+        <thead><tr><th style="width:56px">색상</th><th>명칭</th><th>미리보기</th><th>구분</th><th></th></tr></thead>
+        <tbody id="settingsPhases">${STYLE_KEYS.map(row).join('')}</tbody>
+      </table>
+      <h3 class="section-title">팀 명칭</h3>
+      <table class="edit-table"><tbody id="settingsTeams">
+        ${TEAMS.map(t => `<tr data-team="${t.key}"><td><input class="input" name="team" value="${esc(t.name)}" placeholder="${esc(DEFAULTS.teams[t.key])}"></td></tr>`).join('')}
+      </tbody></table>
+      <p class="edit-table__hint">저장하면 이 스케줄표를 보는 모든 사람에게 같이 적용됩니다. 이름을 비우면 기본값으로 돌아갑니다.</p>`;
+    const foot = `<button type="button" class="btn btn--danger" data-action="settings-reset-all">전체 기본값</button>
+      <button type="button" class="btn" data-action="modal-close">취소</button>
+      <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
+    openModal('설정', body, foot, () => {
+      const phases = {}, teams = {};
+      document.querySelectorAll('#settingsPhases tr[data-key]').forEach(tr => {
+        const k = tr.dataset.key, d = DEFAULTS.phases[k];
+        const name = tr.querySelector('[name="name"]').value.trim();
+        const color = tr.querySelector('[name="color"]').value;
+        const v = {};
+        if (name && name !== d.name) v.name = name;
+        if (color.toLowerCase() !== d.color.toLowerCase()) v.color = color;
+        if (Object.keys(v).length) phases[k] = v;
+      });
+      document.querySelectorAll('#settingsTeams tr[data-team]').forEach(tr => {
+        const v = tr.querySelector('[name="team"]').value.trim();
+        if (v && v !== DEFAULTS.teams[tr.dataset.team]) teams[tr.dataset.team] = v;
+      });
+      data.settings = { phases, teams };
+      applySettings();
+      return { settings: true };
+    });
+  }
+  // 설정 창: 입력 즉시 미리보기
+  document.addEventListener('input', e => {
+    const tr = e.target.closest('#settingsPhases tr[data-key]');
+    if (!tr) return;
+    const color = tr.querySelector('[name="color"]').value;
+    const name = tr.querySelector('[name="name"]').value || DEFAULTS.phases[tr.dataset.key].name;
+    const sample = tr.querySelector('.bar-sample');
+    sample.style.background = color;
+    sample.style.color = isLight(color) ? '#3b2f00' : '#fff';
+    sample.textContent = name;
+  });
+  function resetSettingsRow(tr) {
+    const d = DEFAULTS.phases[tr.dataset.key];
+    tr.querySelector('[name="color"]').value = d.color;
+    tr.querySelector('[name="name"]').value = d.name;
+    tr.querySelector('[name="color"]').dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   /* 담당자 관리 */
@@ -682,6 +824,9 @@
         ui.open[pid] = true;
         ui.open[id] = !ui.open[id]; saveUi(); render(); break;
       }
+      case 'toggle-all':
+        if (anyOpen()) { ui.open = {}; saveUi(); render(); break; }
+        // falls through: 펼치기
       case 'expand-all':
         data.projects.forEach(p => { ui.open[p.id] = true; PHASES.forEach(ph => { if (p.phases[ph.key].length) ui.open[p.id + ':' + ph.key] = true; }); });
         saveUi(); render(); break;
@@ -691,6 +836,12 @@
       case 'project-edit': openProjectModal(id); break;
       case 'phase-edit': if ($modal.open) $modal.close(); openPhaseModal(id, el.dataset.phase); break;
       case 'member-manage': openMemberModal(); break;
+      case 'settings': openSettingsModal(); break;
+      case 'settings-row-reset': resetSettingsRow(el.closest('tr')); break;
+      case 'settings-reset-all':
+        document.querySelectorAll('#settingsPhases tr[data-key]').forEach(resetSettingsRow);
+        document.querySelectorAll('#settingsTeams tr[data-team]').forEach(tr => { tr.querySelector('input').value = DEFAULTS.teams[tr.dataset.team]; });
+        break;
       case 'modal-close': closeModal(); break;
       case 'project-delete':
         if (armed(el, '한 번 더 누르면 삭제')) {
@@ -710,7 +861,7 @@
       case 'row-remove': el.closest('tr').remove(); break;
       case 'export': exportJson(); break;
       case 'reset':
-        if (armed(el, '한 번 더 누르면 초기화')) { const prev = data; data = sampleData(); ui.open = {}; saveUi(); persist({ replaceAll: prev }); render(); }
+        if (armed(el, '한 번 더 누르면 초기화')) { const prev = data; data = normalize(sampleData()); applySettings(); ui.open = {}; saveUi(); persist({ replaceAll: prev }); render(); }
         break;
     }
   });
@@ -767,7 +918,7 @@
     if (!f) return;
     const r = new FileReader();
     r.onload = () => {
-      try { const prev = data; data = normalize(JSON.parse(r.result)); persist({ replaceAll: prev }); render(); toast('불러왔습니다.', true); }
+      try { const prev = data; data = normalize(JSON.parse(r.result)); applySettings(); persist({ replaceAll: prev }); render(); toast('불러왔습니다.', true); }
       catch (err) { toast('JSON 파일을 읽을 수 없습니다.'); }
       e.target.value = '';
     };
@@ -843,8 +994,13 @@
       data.members.forEach((m, i) => enqueue(() => db.doc('members/' + m.id).set({ name: m.name, team: m.team, order: i })));
       (change.removed || []).forEach(id => enqueue(() => db.doc('members/' + id).delete()));
     }
+    if (change.settings) {
+      const body = plain(data.settings || {});
+      enqueue(() => db.doc('settings/main').set(body));
+    }
     if (change.replaceAll) {
       const prev = change.replaceAll;
+      if (data.settings) { const body = plain(data.settings); enqueue(() => db.doc('settings/main').set(body)); }
       const now = Date.now();
       prev.projects.filter(p => !data.projects.some(n => n.id === p.id))
         .forEach(p => enqueue(() => db.doc('projects/' + p.id).delete()));
@@ -860,7 +1016,7 @@
     try { db = await window.claude.use('db'); } catch (e) { db = null; }
     if (!db) {
       // 공유 DB 를 쓸 수 없는 보기: 이 브라우저에만 저장
-      loading = false; data = load();
+      loading = false; data = load(); applySettings();
       setSync('이 브라우저에만 저장', '');
       render(); scrollToToday();
       return;
@@ -880,6 +1036,12 @@
       if (!snap.metadata.fromCache) gotM = true;
       done();
     }, fail);
+    // 설정은 별도 문서 하나 (없으면 기본값)
+    db.doc('settings/main').onSnapshot(snap => {
+      data.settings = snap.exists ? plain(snap.data()) : {};
+      applySettings();
+      if (!loading) render();
+    }, () => {});
     db.collection('projects').orderBy('createdAt').onSnapshot(snap => {
       data.projects = normalize({ projects: snap.docs.map(d => ({ id: d.id, ...plain(d.data()) })) }).projects;
       if (!snap.metadata.fromCache) gotP = true;
@@ -888,6 +1050,7 @@
   }
 
   /* 시작 */
+  applySettings();
   render();
   if (inArtifact) connect();
   else { setSync('이 브라우저에 저장', ''); scrollToToday(); }

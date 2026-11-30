@@ -226,7 +226,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--muted);
 }
 .badge--overlap { background: #fff4e6; color: #d9480f; }
-.badge--done { background: #111827; color: #fff; }
+.badge--done { background: var(--done-color, #111827); color: var(--done-text, #fff); }
 .badge--phase { color: #fff; }
 .badge--light { color: #3b2f00; }
 .badge--progress { background: #e7f0ff; color: var(--primary); }
@@ -403,7 +403,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn--primary { background: var(--primary); }
 .modal { background: var(--panel); color: var(--text); }
 .row:hover .row__left { background: var(--row-hover, #f7f9ff); }
-.milestone { background: var(--ink-strong, #111827); }
+.milestone { background: var(--done-color, var(--ink-strong, #111827)); }
 .milestone-label { color: var(--ink-strong, #111827); }
 .badge:not(.badge--done):not(.badge--phase):not(.badge--overlap) { background: color-mix(in srgb, var(--muted) 16%, transparent); }
 
@@ -423,8 +423,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sync--ok { color: #0c8a5f; background: color-mix(in srgb, #12b886 16%, transparent); }
 .sync--busy { color: var(--primary); }
 .sync--err { color: #c92a2a; background: color-mix(in srgb, #c92a2a 14%, transparent); }
-:root[data-theme="dark"] .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge--done { background: #000; box-shadow: inset 0 0 0 1px #4a5160; } }
+:root[data-theme="dark"] .badge--done, :root[data-theme="dark"] .milestone { box-shadow: 0 0 0 1.5px #8b93a3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge--done, :root:not([data-theme="light"]) .milestone { box-shadow: 0 0 0 1.5px #8b93a3; } }
 
 /* 보기 기간 */
 .toolbar__label { color: var(--muted); }
@@ -435,3 +435,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .search { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .search__count { font-size: 12px; color: var(--muted); }
 .search__count:empty { display: none; }
+
+/* 담당팀 (시트 E열) — 테두리형으로 일정 기준 상태(채움형)와 구분 */
+.dept { display: inline-flex; flex: none; gap: 3px; }
+.dept__item {
+  padding: 0 6px; border: 1.5px solid var(--c); border-radius: 10px;
+  font-size: 11px; font-weight: 600; line-height: 16px; color: var(--c);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+:root[data-theme="dark"] .dept__item { color: color-mix(in srgb, var(--c) 70%, #fff); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dept__item { color: color-mix(in srgb, var(--c) 70%, #fff); } }
+
+/* 설정 팝업 */
+.color-input { width: 40px; height: 30px; padding: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: none; cursor: pointer; }
+.bar-sample { display: inline-block; min-width: 80px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }

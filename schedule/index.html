@@ -13,6 +13,7 @@
     <div class="toolbar__group">
       <button type="button" class="btn btn--primary" data-action="project-add">+ 프로젝트 추가</button>
       <button type="button" class="btn" data-action="member-manage">담당자 관리</button>
+      <button type="button" class="btn" data-action="settings" aria-label="설정 (색상·명칭)">⚙ 설정</button>
     </div>
     <div class="toolbar__group">
       <form class="search" id="searchForm" role="search">
@@ -25,8 +26,7 @@
       </select>
     </div>
     <div class="toolbar__group">
-      <button type="button" class="btn" data-action="expand-all">전체 펼치기</button>
-      <button type="button" class="btn" data-action="collapse-all">전체 접기</button>
+      <button type="button" class="btn" data-action="toggle-all" id="toggleAll" aria-pressed="false">전체 펼치기</button>
       <button type="button" class="btn" data-action="go-today">오늘</button>
     </div>
     <div class="toolbar__group toolbar__range" role="group" aria-label="보기 기간">
