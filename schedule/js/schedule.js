@@ -783,18 +783,24 @@
 
   /* 담당자 관리 */
   function openMemberModal() {
-    const row = m => `<tr data-member="${m.id}">
+    const row = m => `<tr data-member="${m.id}" draggable="true">
+      <td class="order-cell">
+        <span class="drag-handle" title="끌어서 순서 변경" aria-hidden="true">⠿</span>
+        <button type="button" class="btn btn--sm btn--ghost" data-action="member-up" aria-label="위로">▲</button>
+        <button type="button" class="btn btn--sm btn--ghost" data-action="member-down" aria-label="아래로">▼</button>
+      </td>
       <td><input class="input" name="name" value="${esc(m.name)}" placeholder="이름"></td>
       <td><select class="input" name="team">${TEAMS.map(t => `<option value="${t.key}" ${t.key === m.team ? 'selected' : ''}>${t.name}</option>`).join('')}</select></td>
       <td style="color:var(--muted);font-size:12px">${countAssign(m.id)}건</td>
       <td><button type="button" class="btn btn--sm btn--ghost" data-action="row-remove" aria-label="삭제">✕</button></td>
     </tr>`;
     const body = `<table class="edit-table">
-        <thead><tr><th>이름</th><th>팀</th><th>배정</th><th></th></tr></thead>
-        <tbody id="memberRows">${data.members.map(row).join('')}</tbody>
+        <thead><tr><th style="width:96px">순서</th><th>이름</th><th>팀</th><th>배정</th><th></th></tr></thead>
+        <tbody id="memberRows">${TEAMS.flatMap(t => data.members.filter(m => m.team === t.key))
+          .concat(data.members.filter(m => !TEAM_MAP[m.team])).map(row).join('')}</tbody>
       </table>
       <button type="button" class="btn btn--sm edit-table__add" data-action="member-row-add">+ 담당자 추가</button>
-      <p class="edit-table__hint">삭제한 담당자가 배정된 일정은 “(미지정)”으로 남습니다.</p>`;
+      <p class="edit-table__hint">▲▼ 버튼이나 ⠿ 를 끌어서 순서를 바꾸면 담당자 목록·필터에 그 순서로 보입니다 (팀별로 묶여 표시).<br>삭제한 담당자가 배정된 일정은 “(미지정)”으로 남습니다.</p>`;
     const foot = `<button type="button" class="btn" data-action="modal-close">취소</button>
       <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
     openModal('담당자 관리', body, foot, () => {
@@ -810,6 +816,25 @@
     });
     openMemberModal.row = row;
   }
+  // 담당자 행 끌어서 순서 바꾸기
+  let dragRow = null;
+  document.addEventListener('dragstart', e => {
+    const tr = e.target.closest?.('#memberRows tr[data-member]');
+    if (!tr) return;
+    dragRow = tr; tr.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', tr.dataset.member); } catch (err) { /* ignore */ }
+  });
+  document.addEventListener('dragover', e => {
+    if (!dragRow) return;
+    const over = e.target.closest?.('#memberRows tr[data-member]');
+    if (!over || over === dragRow) return;
+    e.preventDefault();
+    const r = over.getBoundingClientRect();
+    if (e.clientY < r.top + r.height / 2) over.before(dragRow); else over.after(dragRow);
+  });
+  document.addEventListener('dragend', () => { dragRow?.classList.remove('is-dragging'); dragRow = null; });
+
   const countAssign = id => data.projects.reduce((n, p) => n + PHASES.reduce((k, ph) => k + p.phases[ph.key].filter(i => i.memberId === id).length, 0), 0);
 
   /* 확인 대화상자 대신: 버튼을 두 번 눌러 확정 (샌드박스 환경에서도 동작) */
@@ -877,6 +902,16 @@
         document.querySelector('#memberRows tr:last-child input').focus();
         break;
       case 'row-remove': el.closest('tr').remove(); break;
+      case 'member-up': {
+        const tr = el.closest('tr'), prev = tr.previousElementSibling;
+        if (prev) { prev.before(tr); el.focus(); }
+        break;
+      }
+      case 'member-down': {
+        const tr = el.closest('tr'), next = tr.nextElementSibling;
+        if (next) { next.after(tr); el.focus(); }
+        break;
+      }
       case 'export': exportJson(); break;
       case 'reset':
         if (armed(el, '한 번 더 누르면 초기화')) { const prev = data; data = normalize(sampleData()); applySettings(); ui.open = {}; saveUi(); persist({ replaceAll: prev }); render(); }

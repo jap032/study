@@ -458,3 +458,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .check { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field, #fff); cursor: pointer; white-space: nowrap; }
 .check input { margin: 0; accent-color: var(--primary); }
 .check__count { color: var(--muted); font-size: 12px; }
+
+/* 담당자 순서 */
+.order-cell { white-space: nowrap; }
+.order-cell .btn--sm { padding: 0 5px; }
+.drag-handle { display: inline-block; width: 14px; color: var(--muted); cursor: grab; user-select: none; }
+#memberRows tr.is-dragging { opacity: .45; }
