@@ -47,6 +47,16 @@
     teams: Object.fromEntries(TEAMS.map(t => [t.key, t.name]))
   };
   const styleOf = k => PHASE_MAP[k] || EXTRA[k];
+  // 단계(팀) 표시 순서: 설정의 phaseOrder (드래그로 변경), 없으면 기본 순서
+  function orderedPhases() {
+    const ord = Array.isArray(data.settings?.phaseOrder) ? data.settings.phaseOrder : [];
+    const list = ord.map(k => PHASE_MAP[k]).filter(Boolean);
+    PHASES.forEach(ph => { if (!list.includes(ph)) list.push(ph); });
+    return list;
+  }
+  // 프로젝트 표시 순서: order(드래그로 변경) → 없으면 생성 순서
+  const sortKey = p => (typeof p.order === 'number' ? p.order : (p.createdAt || 0));
+  const sortProjects = () => data.projects.sort((a, b) => sortKey(a) - sortKey(b));
   // 밝은 색이면 글자를 어둡게
   function isLight(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -189,7 +199,7 @@
     return { start: s, end: e };
   }
   function projectSummary(p) {
-    return PHASES.map(ph => ({ phase: ph, items: p.phases[ph.key], range: phaseRange(p.phases[ph.key]) }))
+    return orderedPhases().map(ph => ({ phase: ph, items: p.phases[ph.key], range: phaseRange(p.phases[ph.key]) }))
       .filter(x => x.range);
   }
   // 단계 간 겹치는 구간
@@ -322,6 +332,8 @@
   }
 
   function render() {
+    if (drag) { needRender = true; return; }   // 막대를 끄는 중에는 다시 그리지 않음
+    sortProjects();
     syncToggleAll();
     syncHideDone();
     const dayW = +ui.zoom || 26;
@@ -363,8 +375,11 @@
       /* 프로젝트 행 (접힘: 한 줄 요약) */
       html += `<div class="row row--project" data-project="${p.id}">
         <div class="row__left">
+          <span class="row__grip" draggable="true" data-row-drag="project" data-id="${p.id}" title="끌어서 프로젝트 순서 이동" aria-hidden="true">⠿</span>
           <button type="button" class="row__toggle" data-action="toggle-project" data-id="${p.id}" aria-expanded="${open}" aria-label="펼치기/접기">▶</button>
-          <span class="row__name" title="${esc(p.name)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</span>
+          <button type="button" class="row__name row__name--btn" data-action="memo" data-id="${p.id}"
+            data-tip="${esc(`<strong>${esc(p.name)}</strong>${p.memo ? esc(p.memo).replace(/\n/g, '<br>') : '메모 없음 · 클릭해서 메모 작성'}`)}">${esc(p.name)}${p.client ? `<small>${esc(p.client)}</small>` : ''}</button>
+          <button type="button" class="memo-btn${p.memo ? ' is-on' : ''}" data-action="memo" data-id="${p.id}" aria-label="메모${p.memo ? ' 있음' : ' 쓰기'}" title="메모">✎</button>
           ${ov.length ? `<span class="badge badge--overlap" title="${esc(ov.map(o => o.names.join('↔')).join(', '))}">겹침 ${ov.length}</span>` : ''}
           <span class="status" title="담당팀 / 일정 기준 상태">
             ${deptHtml(p.dept)}${p.dept ? '<span class="status__sep" aria-hidden="true">/</span>' : ''}
@@ -384,7 +399,8 @@
           html += barHtml({
             cls: 'bar--summary', phase: x2.phase, left: x(x2.range.start), width: w(x2.range.start, x2.range.end),
             top, height: h, label: h < 12 ? '' : `${x2.phase.name}${x2.items.length > 1 ? ` ${x2.items.length}명` : ''}`,
-            tip: tipPhase(p, x2.phase, x2.items, x2.range), action: 'toggle-project', id: p.id
+            tip: tipPhase(p, x2.phase, x2.items, x2.range), action: 'toggle-project', id: p.id,
+            drag: { kind: 'project', pid: p.id }
           });
         });
         // 겹치는 구간은 하단에 얇은 빗금 띠로 표시
@@ -395,7 +411,8 @@
         // 펼침 상태: 프로젝트 전체 기간
         const s = summary.reduce((a, b) => (b.range.start < a ? b.range.start : a), summary[0].range.start);
         const e = summary.reduce((a, b) => (b.range.end > a ? b.range.end : a), summary[0].range.end);
-        html += `<div class="span-line" style="left:${x(s)}px;width:${w(s, e)}px" data-tip="${esc(`<strong>${esc(p.name)}</strong>전체 ${s} ~ ${e}`)}"></div>`;
+        html += `<div class="span-line" style="left:${x(s)}px;width:${w(s, e)}px" data-drag="project" data-pid="${p.id}"
+          data-tip="${esc(`<strong>${esc(p.name)}</strong>전체 ${s} ~ ${e}<br>끌어서 프로젝트 전체 이동`)}"></div>`;
       }
       html += milestoneHtml(p, x, open ? 10 : 13);
       html += `</div></div>`;
@@ -403,7 +420,7 @@
       if (!open) return;
 
       /* 펼침: 단계별 행 */
-      PHASES.forEach(ph => {
+      orderedPhases().forEach(ph => {
         const items = p.phases[ph.key];
         const range = phaseRange(items);
         const key = p.id + ':' + ph.key;
@@ -411,8 +428,9 @@
         const hasDetail = items.length > 0;
         const names = [...new Set(items.map(i => memberName(i.memberId)))];
 
-        html += `<div class="row row--phase">
+        html += `<div class="row row--phase" data-phase-row="${ph.key}" data-project="${p.id}">
           <div class="row__left">
+            <span class="row__grip" draggable="true" data-row-drag="phase" data-id="${p.id}" data-phase="${ph.key}" title="끌어서 팀(단계) 순서 이동 · 모든 프로젝트에 적용" aria-hidden="true">⠿</span>
             <button type="button" class="row__toggle ${hasDetail ? '' : 'row__toggle--empty'}" data-action="toggle-phase" data-id="${key}" aria-expanded="${pOpen}" aria-label="작업자별 상세보기">▶</button>
             <span class="row__dot" style="background:${ph.color}"></span>
             <span class="row__name">${ph.name}${names.length ? `<small>${esc(names.join(', '))}</small>` : '<small>미배정</small>'}</span>
@@ -424,7 +442,10 @@
           html += barHtml({
             cls: 'bar--summary', phase: ph, left: x(range.start), width: w(range.start, range.end), top: 7, height: 20,
             label: `${ph.name} · ${items.length}명 · ${workDays(range.start, range.end)}일`,
-            tip: tipPhase(p, ph, items, range), action: 'toggle-phase', id: key
+            tip: tipPhase(p, ph, items, range), action: 'toggle-phase', id: key,
+            drag: items.length === 1
+              ? { kind: 'item', pid: p.id, phase: ph.key, item: items[0].id, resize: true }
+              : { kind: 'phase', pid: p.id, phase: ph.key }
           });
           // 같은 단계 내 작업자 겹침 표시
           if (!pOpen && items.length > 1) {
@@ -452,7 +473,8 @@
                 ${barHtml({
                   cls: 'bar--item', phase: ph, left: x(i.start), width: w(i.start, i.end), top: 5, height: 18,
                   label: `${memberName(i.memberId)}${i.role ? ' (' + i.role + ')' : ''}`,
-                  tip: tipItem(p, ph, i), action: 'phase-edit', id: p.id, extra: `data-phase="${ph.key}"`
+                  tip: tipItem(p, ph, i), action: 'phase-edit', id: p.id, extra: `data-phase="${ph.key}"`,
+                  drag: { kind: 'item', pid: p.id, phase: ph.key, item: i.id, resize: true }
                 })}
               </div>
             </div>`;
@@ -506,16 +528,19 @@
   }
 
   function barHtml(o) {
+    const d = o.drag;
+    const dragAttr = d ? ` data-drag="${d.kind}" data-pid="${d.pid}"${d.phase ? ` data-dphase="${d.phase}"` : ''}${d.item ? ` data-item="${d.item}"` : ''}` : '';
+    const handles = d && d.resize ? '<span class="bar__h bar__h--l" data-edge="l"></span><span class="bar__h bar__h--r" data-edge="r"></span>' : '';
     return `<div class="bar ${o.cls}${o.phase.light ? ' bar--light' : ''}"
       style="left:${o.left}px;width:${o.width}px;top:${o.top}px;height:${o.height}px;background:${o.phase.color}"
-      data-tip="${esc(o.tip)}" data-action="${o.action}" data-id="${o.id}" ${o.extra || ''}>${esc(o.label)}</div>`;
+      data-tip="${esc(o.tip)}" data-action="${o.action}" data-id="${o.id}" ${o.extra || ''}${dragAttr}>${handles}<span class="bar__label">${esc(o.label)}</span></div>`;
   }
 
   function milestoneHtml(p, x, top) {
     if (!p.doneDate || p.doneDate < view.start || p.doneDate > view.end) return '';
     const left = x(p.doneDate) + view.dayW / 2;
-    return `<div class="milestone" style="left:${left}px;top:${top}px" data-action="project-edit" data-id="${p.id}"
-      data-tip="${esc(`<strong>${esc(EXTRA.done.name)}(오픈)</strong>${esc(p.name)}<br>${p.doneDate}`)}"></div>
+    return `<div class="milestone" style="left:${left}px;top:${top}px" data-action="project-edit" data-id="${p.id}" data-drag="done" data-pid="${p.id}"
+      data-tip="${esc(`<strong>${esc(EXTRA.done.name)}(오픈)</strong>${esc(p.name)}<br>${p.doneDate}<br>끌어서 날짜 이동`)}"></div>
       <span class="milestone-label" style="left:${left + 12}px;top:${top}px">${esc(EXTRA.done.name)} ${short(p.doneDate)}</span>`;
   }
 
@@ -529,7 +554,7 @@
 
   function renderLegend() {
     document.getElementById('legend').innerHTML =
-      PHASES.map(p => `<span class="legend__item"><span class="legend__swatch" style="background:${p.color}"></span>${p.name}</span>`).join('') +
+      orderedPhases().map(p => `<span class="legend__item"><span class="legend__swatch" style="background:${p.color}"></span>${esc(p.name)}</span>`).join('') +
       `<span class="legend__item"><span class="legend__swatch" style="background:var(--done-color);width:10px;transform:rotate(45deg)"></span>${esc(EXTRA.done.name)}(오픈)</span>
        <span class="legend__item"><span class="legend__swatch legend__swatch--overlap"></span>겹치는 구간</span>
        <span class="legend__item"><span class="legend__swatch legend__swatch--today"></span>오늘</span>
@@ -639,7 +664,7 @@
       <div class="form-field"><label for="fDone">완료(오픈)일</label><input class="input" type="date" id="fDone" value="${p.doneDate || ''}"></div>
       <div class="form-field"><label for="fDept">담당팀 (현재 단계)</label><input class="input" id="fDept" list="deptPresets" value="${esc(p.dept || '')}" placeholder="예) 검수, 디자인+퍼블">
         <datalist id="deptPresets">${DEPT_PRESETS.map(d => `<option value="${d}">`).join('')}</datalist></div>
-      <div class="form-field"><label for="fMemo">메모</label><input class="input" id="fMemo" value="${esc(p.memo || '')}"></div>
+      <div class="form-field form-field--full"><label for="fMemo">메모</label><textarea id="fMemo" rows="3">${esc(p.memo || '')}</textarea></div>
     </div>`;
 
     if (isNew) {
@@ -717,6 +742,36 @@
     });
   }
 
+  /* 메모: 프로젝트명 클릭 또는 ✎ 버튼 */
+  const mmdd = () => todayStr().slice(5).replace('-', '');
+  function openMemoModal(id) {
+    const p = projectById(id);
+    if (!p) return;
+    const body = `<p class="memo__title">${esc(p.name)}${p.dept ? ` · 담당팀 ${esc(p.dept)}` : ''}</p>
+      <textarea id="memoText" class="memo__text" rows="9" placeholder="예) 퍼블 2차 대기중(${mmdd()}-확인)">${esc(p.memo || '')}</textarea>
+      <div class="memo__tools">
+        <button type="button" class="btn btn--sm" data-action="memo-stamp" data-stamp="(${mmdd()}-확인)">+ (${mmdd()}-확인)</button>
+        <button type="button" class="btn btn--sm" data-action="memo-stamp" data-stamp="${mmdd()} ">+ 오늘 날짜</button>
+        <button type="button" class="btn btn--sm" data-action="memo-stamp" data-stamp="\n">+ 줄바꿈</button>
+      </div>
+      <p class="edit-table__hint">한 줄에 하나씩 적으면 보기 편합니다. 프로젝트명에 마우스를 올리면 메모가 보입니다.</p>`;
+    const foot = `<button type="button" class="btn" data-action="modal-close">닫기</button>
+      <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
+    openModal('메모', body, foot, () => {
+      p.memo = document.getElementById('memoText').value.replace(/\s+$/, '');
+      return { project: p };
+    });
+    const ta = document.getElementById('memoText');
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+  function insertAtCursor(ta, text) {
+    const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+    ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+    ta.focus();
+    ta.setSelectionRange(a + text.length, a + text.length);
+  }
+
   /* 설정: 단계 색상/명칭, 팀 명칭 */
   function openSettingsModal() {
     const row = k => {
@@ -758,7 +813,7 @@
         const v = tr.querySelector('[name="team"]').value.trim();
         if (v && v !== DEFAULTS.teams[tr.dataset.team]) teams[tr.dataset.team] = v;
       });
-      data.settings = { phases, teams };
+      data.settings = { ...(data.settings || {}), phases, teams };
       applySettings();
       return { settings: true };
     });
@@ -880,6 +935,8 @@
       case 'phase-edit': if ($modal.open) $modal.close(); openPhaseModal(id, el.dataset.phase); break;
       case 'member-manage': openMemberModal(); break;
       case 'settings': openSettingsModal(); break;
+      case 'memo': openMemoModal(id); break;
+      case 'memo-stamp': insertAtCursor(document.getElementById('memoText'), el.dataset.stamp.replace('\\n', '\n')); break;
       case 'settings-row-reset': resetSettingsRow(el.closest('tr')); break;
       case 'settings-reset-all':
         document.querySelectorAll('#settingsPhases tr[data-key]').forEach(resetSettingsRow);
@@ -1003,8 +1060,222 @@
     $gantt.scrollLeft = Math.max(0, i * view.dayW - ($gantt.clientWidth - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--left-w'))) / 3);
   }
 
+  /* ---------- 막대 드래그: 이동 / 기간 조절 ----------
+   * item    : 작업자 막대 (가운데=이동, 양끝=기간 조절)
+   * phase   : 단계 막대 (단계 전체 이동)
+   * project : 접힌 줄의 막대 / 펼친 줄의 전체 기간선 (프로젝트 전체 이동, 완료일 포함)
+   * done    : 완료 ◆ (완료일 이동) */
+  let drag = null, needRender = false, suppressClick = false;
+  const shiftItem = (it, d) => { it.start = addDays(it.start, d); it.end = addDays(it.end, d); };
+
+  $gantt.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const el = e.target.closest('[data-drag]');
+    if (!el) return;
+    const p = projectById(el.dataset.pid);
+    if (!p) return;
+    const edge = e.target.closest('.bar__h')?.dataset.edge || null;
+    drag = {
+      el, p, kind: el.dataset.drag, phase: el.dataset.dphase, itemId: el.dataset.item, edge,
+      x0: e.clientX, left0: el.offsetLeft, width0: el.offsetWidth, delta: 0, moved: false,
+      before: JSON.stringify({ phases: p.phases, doneDate: p.doneDate })
+    };
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+
+  $gantt.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.abs(dx) < 4) return;
+    drag.moved = true;
+    document.body.classList.add('is-bar-dragging');
+    const dW = view.dayW;
+    const d = Math.round(dx / dW);
+    drag.delta = d;
+    const el = drag.el;
+    if (drag.edge === 'l') {
+      const nd = Math.min(d, Math.round(drag.width0 / dW) - 1);
+      drag.delta = nd;
+      el.style.left = (drag.left0 + nd * dW) + 'px';
+      el.style.width = (drag.width0 - nd * dW) + 'px';
+    } else if (drag.edge === 'r') {
+      const nd = Math.max(d, 1 - Math.round(drag.width0 / dW));
+      drag.delta = nd;
+      el.style.width = (drag.width0 + nd * dW) + 'px';
+    } else {
+      el.style.transform = `translateX(${d * dW}px)`;
+    }
+    el.classList.add('is-dragging');
+    // 미리보기 툴팁
+    const what = drag.edge === 'l' ? '시작일' : drag.edge === 'r' ? '종료일' : { project: '프로젝트 전체', phase: '단계 전체', item: '작업', done: '완료일' }[drag.kind];
+    const sign = drag.delta > 0 ? '+' : '';
+    $tooltip.innerHTML = `<strong>${what} ${sign}${drag.delta}일</strong>${previewText()}`;
+    $tooltip.hidden = false;
+    $tooltip.style.left = (e.clientX + 14) + 'px';
+    $tooltip.style.top = (e.clientY + 14) + 'px';
+  });
+
+  function findItem(p, phase, id) { return (p.phases[phase] || []).find(i => i.id === id); }
+  function previewText() {
+    const { p, kind, phase, itemId, edge, delta } = drag;
+    if (kind === 'item') {
+      const it = findItem(p, phase, itemId);
+      if (!it) return '';
+      const s0 = edge === 'r' ? it.start : addDays(it.start, delta);
+      const e0 = edge === 'l' ? it.end : addDays(it.end, delta);
+      return `${s0} ~ ${e0}`;
+    }
+    if (kind === 'done') return addDays(p.doneDate, delta);
+    return '';
+  }
+
+  function endDrag(apply) {
+    const st = drag;
+    drag = null;
+    document.body.classList.remove('is-bar-dragging');
+    $tooltip.hidden = true;
+    if (!st) return;
+    if (!st.moved) {               // 클릭만 한 경우: 원래 동작(펼치기/편집)이 실행되도록 다시 그리지 않음
+      if (needRender) { needRender = false; setTimeout(render, 0); }
+      return;
+    }
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);   // 바로 뒤따르는 클릭 하나만 무시
+    if (apply && st.moved && st.delta) {
+      const { p, kind, phase, itemId, edge, delta } = st;
+      if (kind === 'item') {
+        const it = findItem(p, phase, itemId);
+        if (it) {
+          if (edge === 'l') it.start = addDays(it.start, delta) > it.end ? it.end : addDays(it.start, delta);
+          else if (edge === 'r') it.end = addDays(it.end, delta) < it.start ? it.start : addDays(it.end, delta);
+          else shiftItem(it, delta);
+        }
+      } else if (kind === 'phase') {
+        (p.phases[phase] || []).forEach(it => shiftItem(it, delta));
+      } else if (kind === 'project') {
+        PHASES.forEach(ph => p.phases[ph.key].forEach(it => shiftItem(it, delta)));
+        if (p.doneDate) p.doneDate = addDays(p.doneDate, delta);
+      } else if (kind === 'done' && p.doneDate) {
+        p.doneDate = addDays(p.doneDate, delta);
+      }
+      persist({ project: p });
+      const before = JSON.parse(st.before);
+      const label = edge ? '기간을 바꿨습니다' : '이동했습니다';
+      toastUndo(`${p.name} · ${label} (${delta > 0 ? '+' : ''}${delta}일)`, () => {
+        p.phases = before.phases; p.doneDate = before.doneDate;
+        persist({ project: p }); render();
+      });
+    }
+    needRender = false;
+    render();
+  }
+  $gantt.addEventListener('pointerup', () => endDrag(true));
+  $gantt.addEventListener('pointercancel', () => endDrag(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) endDrag(false); });
+  // 끌기가 끝난 직후의 클릭(펼치기/편집 열기)은 무시
+  document.addEventListener('click', e => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+
+  /* ---------- 행 드래그: 프로젝트 순서 / 팀(단계) 순서 ---------- */
+  let rowDrag = null;
+  $gantt.addEventListener('dragstart', e => {
+    const g = e.target.closest?.('[data-row-drag]');
+    if (!g) return;
+    rowDrag = { type: g.dataset.rowDrag, id: g.dataset.id, phase: g.dataset.phase };
+    const row = g.closest('.row');
+    row.classList.add('is-row-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', rowDrag.id); e.dataTransfer.setDragImage(row, 20, 16); } catch (err) { /* ignore */ }
+  });
+  function rowTarget(e) {
+    if (!rowDrag) return null;
+    const row = rowDrag.type === 'project' ? e.target.closest?.('.row--project') : e.target.closest?.('.row--phase');
+    if (!row) return null;
+    if (rowDrag.type === 'project' && row.dataset.project === rowDrag.id) return null;
+    if (rowDrag.type === 'phase' && row.dataset.phaseRow === rowDrag.phase) return null;
+    const r = row.getBoundingClientRect();
+    return { row, after: e.clientY > r.top + r.height / 2 };
+  }
+  const clearDropMarks = () => $gantt.querySelectorAll('.drop-before,.drop-after').forEach(r => r.classList.remove('drop-before', 'drop-after'));
+  $gantt.addEventListener('dragover', e => {
+    const t = rowTarget(e);
+    if (!t) return;
+    e.preventDefault();
+    clearDropMarks();
+    t.row.classList.add(t.after ? 'drop-after' : 'drop-before');
+  });
+  $gantt.addEventListener('drop', e => {
+    const t = rowTarget(e);
+    clearDropMarks();
+    if (!t) return;
+    e.preventDefault();
+    if (rowDrag.type === 'project') moveProject(rowDrag.id, t.row.dataset.project, t.after);
+    else movePhase(rowDrag.phase, t.row.dataset.phaseRow, t.after);
+  });
+  $gantt.addEventListener('dragend', () => {
+    clearDropMarks();
+    $gantt.querySelectorAll('.is-row-dragging').forEach(r => r.classList.remove('is-row-dragging'));
+    rowDrag = null;
+  });
+
+  function moveProject(id, targetId, after) {
+    sortProjects();
+    const p = projectById(id);
+    const list = data.projects.filter(x => x.id !== id);
+    let idx = list.findIndex(x => x.id === targetId);
+    if (!p || idx < 0) return;
+    if (after) idx++;
+    const prev = list[idx - 1], next = list[idx];
+    const oldOrder = p.order;
+    p.order = !prev ? sortKey(next) - 1000 : !next ? sortKey(prev) + 1000 : (sortKey(prev) + sortKey(next)) / 2;
+    persist({ project: p });
+    render();
+    toastUndo(`${p.name} · 순서를 옮겼습니다`, () => {
+      if (oldOrder === undefined) delete p.order; else p.order = oldOrder;
+      persist({ project: p }); render();
+    });
+  }
+  function movePhase(key, targetKey, after) {
+    const keys = orderedPhases().map(ph => ph.key).filter(k => k !== key);
+    let idx = keys.indexOf(targetKey);
+    if (idx < 0) return;
+    if (after) idx++;
+    keys.splice(idx, 0, key);
+    const old = data.settings?.phaseOrder;
+    data.settings = { ...(data.settings || {}), phaseOrder: keys };
+    persist({ settings: true });
+    render();
+    toastUndo('팀(단계) 순서를 바꿨습니다 · 모든 프로젝트에 적용', () => {
+      data.settings = { ...(data.settings || {}), phaseOrder: old || [] };
+      persist({ settings: true }); render();
+    });
+  }
+
+  /* 되돌리기 버튼이 있는 알림 */
+  let undoTimer;
+  function toastUndo(msg, undo) {
+    let t = document.querySelector('.toast-undo');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'toast-undo';
+      t.setAttribute('role', 'status');
+      t.innerHTML = '<span class="toast-undo__msg"></span><button type="button" class="toast-undo__btn">되돌리기</button>';
+      document.body.appendChild(t);
+    }
+    t.querySelector('.toast-undo__msg').textContent = msg;
+    const btn = t.querySelector('.toast-undo__btn');
+    btn.onclick = () => { t.hidden = true; clearTimeout(undoTimer); undo(); };
+    t.hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { t.hidden = true; }, 7000);
+  }
+
   /* 툴팁 */
   $gantt.addEventListener('mousemove', e => {
+    if (drag) return;
     const el = e.target.closest('[data-tip]');
     if (!el) { $tooltip.hidden = true; return; }
     $tooltip.innerHTML = el.dataset.tip;

@@ -1,5 +1,5 @@
 :root {
-  --left-w: 340px;
+  --left-w: 390px;
   --day-w: 26px;
   --row-h: 34px;
   --head-h: 52px;
@@ -464,3 +464,43 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .order-cell .btn--sm { padding: 0 5px; }
 .drag-handle { display: inline-block; width: 14px; color: var(--muted); cursor: grab; user-select: none; }
 #memberRows tr.is-dragging { opacity: .45; }
+
+/* ---------- ver_1201 ---------- */
+.toolbar__ver { font-size: 11px; font-weight: 500; color: var(--muted); }
+
+/* 프로젝트명 = 메모 열기 버튼 */
+.row__name--btn { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.row__name--btn:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.memo-btn { flex: none; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--line-strong); font-size: 13px; cursor: pointer; }
+.memo-btn:hover { border-color: var(--line-strong); color: var(--primary); }
+.memo-btn.is-on { color: #e8590c; }
+.memo__title { margin: 0 0 8px; font-weight: 600; }
+.memo__text { width: 100%; min-height: 180px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field, #fff); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+.memo__tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* 행 순서 드래그 손잡이 */
+.row__grip { flex: none; width: 12px; color: var(--line-strong); cursor: grab; user-select: none; font-size: 12px; line-height: 1; }
+.row:hover .row__grip { color: var(--muted); }
+.row--phase .row__left { padding-left: 14px; }
+.row.is-row-dragging { opacity: .4; }
+.row.drop-before { box-shadow: inset 0 3px 0 var(--primary); }
+.row.drop-after { box-shadow: inset 0 -3px 0 var(--primary); }
+
+/* 막대 드래그 */
+.bar[data-drag], .span-line[data-drag], .milestone[data-drag] { touch-action: none; }
+.bar[data-drag] { cursor: grab; }
+.bar__label { overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.bar__h { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 1; }
+.bar__h--l { left: 0; }
+.bar__h--r { right: 0; }
+.bar:hover .bar__h { background: rgba(0,0,0,.18); }
+.span-line[data-drag] { cursor: grab; }
+.span-line[data-drag]:hover { background: #868e96; }
+.milestone[data-drag] { cursor: ew-resize; }
+.bar.is-dragging { opacity: .85; box-shadow: 0 0 0 2px var(--primary), 0 6px 16px rgba(0,0,0,.2); z-index: 5; }
+body.is-bar-dragging, body.is-bar-dragging * { cursor: grabbing !important; user-select: none; }
+
+/* 되돌리기 알림 */
+.toast-undo { position: fixed; left: 50%; bottom: 24px; z-index: 210; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 8px; background: #1f2430; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.toast-undo[hidden] { display: none; }
+.toast-undo__btn { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; color: #1f2430; font-weight: 600; cursor: pointer; }
