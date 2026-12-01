@@ -504,3 +504,11 @@ body.is-bar-dragging, body.is-bar-dragging * { cursor: grabbing !important; user
 .toast-undo { position: fixed; left: 50%; bottom: 24px; z-index: 210; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 8px; background: #1f2430; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .toast-undo[hidden] { display: none; }
 .toast-undo__btn { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; color: #1f2430; font-weight: 600; cursor: pointer; }
+
+/* 이동 확인 */
+.confirm p { margin: 0 0 6px; font-size: 14px; }
+.confirm__name { font-weight: 700; }
+.confirm__list { margin: 8px 0 0; padding: 10px 14px 10px 28px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 10%, transparent); line-height: 1.8; }
+.confirm__skip { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.confirm__skip small { font-size: 11px; }
+.toast-undo__btn kbd { margin-left: 4px; padding: 0 4px; border: 1px solid #ced4da; border-radius: 3px; font: 10px/14px inherit; color: #6b7280; }

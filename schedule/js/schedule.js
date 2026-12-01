@@ -163,7 +163,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return normalize(JSON.parse(raw));
     } catch (e) { /* ignore */ }
-    return sampleData();
+    return normalize(sampleData());
   }
   function loadUi() {
     try { return JSON.parse(localStorage.getItem(UI_KEY)) || { open: {}, zoom: 26 }; }
@@ -179,6 +179,7 @@
     d.members = Array.isArray(d.members) ? d.members : [];
     d.projects = Array.isArray(d.projects) ? d.projects : [];
     d.settings = d.settings && typeof d.settings === 'object' ? d.settings : {};
+    d.projects.forEach((p, i) => { if (typeof p.order !== 'number' && !p.createdAt) p.createdAt = (i + 1) * 1000; });
     d.projects.forEach(p => {
       p.phases = p.phases || {};
       PHASES.forEach(ph => { p.phases[ph.key] = Array.isArray(p.phases[ph.key]) ? p.phases[ph.key] : []; });
@@ -578,8 +579,10 @@
   const $mFoot = document.getElementById('modalFoot');
   let modalSubmit = null;
 
+  let modalUndo = null;   // { id, snap, label } 모달 저장 시 되돌리기용
   function openModal(title, body, foot, onSubmit) {
     membersAdded = false;
+    modalUndo = null;
     $mTitle.textContent = title;
     $mBody.innerHTML = body;
     $mFoot.innerHTML = foot;
@@ -719,6 +722,7 @@
       }
       return { project: p, members: membersAdded };
     });
+    modalUndo = isNew ? { id: p.id, isNew: true, label: '프로젝트 추가' } : { id: p.id, snap: snapshotProject(p), label: `${p.name} · 프로젝트 수정` };
   }
 
   /* 단계 담당자/기간 편집 (작업자 여러 명) */
@@ -740,6 +744,7 @@
       if (p.phases[phaseKey].length > 1) ui.open[p.id + ':' + phaseKey] = true;
       return { project: p, members: membersAdded };
     });
+    modalUndo = { id: p.id, snap: snapshotProject(p), label: `${p.name} · ${ph.name} 담당자/기간 수정` };
   }
 
   /* 메모: 프로젝트명 클릭 또는 ✎ 버튼 */
@@ -761,6 +766,7 @@
       p.memo = document.getElementById('memoText').value.replace(/\s+$/, '');
       return { project: p };
     });
+    modalUndo = { id: p.id, snap: snapshotProject(p), label: `${p.name} · 메모 수정` };
     const ta = document.getElementById('memoText');
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -794,7 +800,9 @@
       <table class="edit-table"><tbody id="settingsTeams">
         ${TEAMS.map(t => `<tr data-team="${t.key}"><td><input class="input" name="team" value="${esc(t.name)}" placeholder="${esc(DEFAULTS.teams[t.key])}"></td></tr>`).join('')}
       </tbody></table>
-      <p class="edit-table__hint">저장하면 이 스케줄표를 보는 모든 사람에게 같이 적용됩니다. 이름을 비우면 기본값으로 돌아갑니다.</p>`;
+      <p class="edit-table__hint">저장하면 이 스케줄표를 보는 모든 사람에게 같이 적용됩니다. 이름을 비우면 기본값으로 돌아갑니다.</p>
+      <h3 class="section-title">내 화면 설정 <small style="font-weight:400;color:var(--muted)">(이 브라우저에만 적용)</small></h3>
+      <label class="confirm__skip"><input type="checkbox" id="optMoveConfirm" ${ui.skipMoveConfirm ? '' : 'checked'}> 막대·순서를 옮길 때 확인 문구 보기</label>`;
     const foot = `<button type="button" class="btn btn--danger" data-action="settings-reset-all">전체 기본값</button>
       <button type="button" class="btn" data-action="modal-close">취소</button>
       <button type="submit" class="btn btn--primary" value="ok">저장</button>`;
@@ -814,6 +822,7 @@
         if (v && v !== DEFAULTS.teams[tr.dataset.team]) teams[tr.dataset.team] = v;
       });
       data.settings = { ...(data.settings || {}), phases, teams };
+      ui.skipMoveConfirm = !document.getElementById('optMoveConfirm').checked;
       applySettings();
       return { settings: true };
     });
@@ -945,8 +954,10 @@
       case 'modal-close': closeModal(); break;
       case 'project-delete':
         if (armed(el, '한 번 더 누르면 삭제')) {
-          data.projects = data.projects.filter(p => p.id !== id);
-          persist({ removeProject: id }); closeModal(); render();
+          const gone = projectById(id);
+          const snap = gone ? snapshotProject(gone) : null;
+          removeProjectById(id); closeModal(); render();
+          if (snap) pushUndo(`${snap.name} · 삭제`, () => restoreProject(id, snap));
         }
         break;
       case 'row-add': {
@@ -980,8 +991,10 @@
     e.preventDefault();
     if (!modalSubmit) return closeModal();
     try {
+      const mu = modalUndo;
       const change = modalSubmit();
       saveUi(); persist(change || {}); closeModal(); render();
+      if (mu) pushUndo(mu.label, () => mu.isNew ? removeProjectById(mu.id) : restoreProject(mu.id, mu.snap));
     } catch (err) {
       toast(err.message);
     }
@@ -1141,33 +1154,57 @@
     }
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 0);   // 바로 뒤따르는 클릭 하나만 무시
-    if (apply && st.moved && st.delta) {
-      const { p, kind, phase, itemId, edge, delta } = st;
-      if (kind === 'item') {
-        const it = findItem(p, phase, itemId);
-        if (it) {
-          if (edge === 'l') it.start = addDays(it.start, delta) > it.end ? it.end : addDays(it.start, delta);
-          else if (edge === 'r') it.end = addDays(it.end, delta) < it.start ? it.start : addDays(it.end, delta);
-          else shiftItem(it, delta);
-        }
-      } else if (kind === 'phase') {
-        (p.phases[phase] || []).forEach(it => shiftItem(it, delta));
-      } else if (kind === 'project') {
-        PHASES.forEach(ph => p.phases[ph.key].forEach(it => shiftItem(it, delta)));
-        if (p.doneDate) p.doneDate = addDays(p.doneDate, delta);
-      } else if (kind === 'done' && p.doneDate) {
-        p.doneDate = addDays(p.doneDate, delta);
-      }
-      persist({ project: p });
-      const before = JSON.parse(st.before);
-      const label = edge ? '기간을 바꿨습니다' : '이동했습니다';
-      toastUndo(`${p.name} · ${label} (${delta > 0 ? '+' : ''}${delta}일)`, () => {
-        p.phases = before.phases; p.doneDate = before.doneDate;
-        persist({ project: p }); render();
-      });
-    }
     needRender = false;
-    render();
+    render();                                  // 끌던 모양은 일단 원래대로
+    if (!(apply && st.moved && st.delta)) return;
+    const { p, kind, phase, itemId, edge, delta } = st;
+    const mutate = target => {
+      if (kind === 'item') {
+        const it = findItem(target, phase, itemId);
+        if (!it) return;
+        if (edge === 'l') it.start = addDays(it.start, delta) > it.end ? it.end : addDays(it.start, delta);
+        else if (edge === 'r') it.end = addDays(it.end, delta) < it.start ? it.start : addDays(it.end, delta);
+        else shiftItem(it, delta);
+      } else if (kind === 'phase') {
+        (target.phases[phase] || []).forEach(it => shiftItem(it, delta));
+      } else if (kind === 'project') {
+        PHASES.forEach(ph => (target.phases[ph.key] || []).forEach(it => shiftItem(it, delta)));
+        if (target.doneDate) target.doneDate = addDays(target.doneDate, delta);
+      } else if (kind === 'done' && target.doneDate) {
+        target.doneDate = addDays(target.doneDate, delta);
+      }
+    };
+    // 바뀐 결과 미리 계산해서 확인 문구에 보여줌
+    const after = JSON.parse(JSON.stringify(p));
+    mutate(after);
+    const dir = delta > 0 ? `${delta}일 뒤로` : `${-delta}일 앞으로`;
+    const rng = (pp, ph) => { const r = phaseRange(pp.phases[ph] || []); return r ? `${short(r.start)}~${short(r.end)}` : '-'; };
+    const span = pp => { const sm = projectSummary(pp); if (!sm.length) return '-';
+      const a = sm.reduce((m, x) => (x.range.start < m ? x.range.start : m), sm[0].range.start);
+      const b = sm.reduce((m, x) => (x.range.end > m ? x.range.end : m), sm[0].range.end);
+      return `${short(a)}~${short(b)}`; };
+    let what, lines;
+    if (kind === 'item') {
+      const it0 = findItem(p, phase, itemId), it1 = findItem(after, phase, itemId);
+      what = `${esc(memberName(it0.memberId))} · ${esc(PHASE_MAP[phase].name)} ${edge ? '기간을 조절' : `작업을 <b>${dir}</b> 이동`}`;
+      lines = [`${short(it0.start)}~${short(it0.end)} → <b>${short(it1.start)}~${short(it1.end)}</b>`];
+    } else if (kind === 'phase') {
+      what = `${esc(PHASE_MAP[phase].name)} 단계 전체(${p.phases[phase].length}명)를 <b>${dir}</b> 이동`;
+      lines = [`${rng(p, phase)} → <b>${rng(after, phase)}</b>`];
+    } else if (kind === 'project') {
+      what = `프로젝트 전체를 <b>${dir}</b> 이동`;
+      lines = [`전체 ${span(p)} → <b>${span(after)}</b>`];
+      if (p.doneDate) lines.push(`${esc(EXTRA.done.name)}일 ${short(p.doneDate)} → <b>${short(after.doneDate)}</b>`);
+    } else {
+      what = `${esc(EXTRA.done.name)}일을 <b>${dir}</b> 이동`;
+      lines = [`${short(p.doneDate)} → <b>${short(after.doneDate)}</b>`];
+    }
+    confirmMove(`<p class="confirm__name">${esc(p.name)}</p><p>${what}할까요?</p><ul class="confirm__list">${lines.map(l => `<li>${l}</li>`).join('')}</ul>`, () => {
+      const before = snapshotProject(p);
+      mutate(p);
+      persist({ project: p });
+      pushUndo(`${p.name} · ${edge ? '기간 조절' : '이동'} (${delta > 0 ? '+' : ''}${delta}일)`, () => restoreProject(p.id, before));
+    });
   }
   $gantt.addEventListener('pointerup', () => endDrag(true));
   $gantt.addEventListener('pointercancel', () => endDrag(false));
@@ -1223,19 +1260,25 @@
 
   function moveProject(id, targetId, after) {
     sortProjects();
-    const p = projectById(id);
+    const p = projectById(id), target = projectById(targetId);
     const list = data.projects.filter(x => x.id !== id);
     let idx = list.findIndex(x => x.id === targetId);
     if (!p || idx < 0) return;
     if (after) idx++;
     const prev = list[idx - 1], next = list[idx];
-    const oldOrder = p.order;
-    p.order = !prev ? sortKey(next) - 1000 : !next ? sortKey(prev) + 1000 : (sortKey(prev) + sortKey(next)) / 2;
-    persist({ project: p });
-    render();
-    toastUndo(`${p.name} · 순서를 옮겼습니다`, () => {
-      if (oldOrder === undefined) delete p.order; else p.order = oldOrder;
-      persist({ project: p }); render();
+    const newOrder = !prev ? sortKey(next) - 1000 : !next ? sortKey(prev) + 1000 : (sortKey(prev) + sortKey(next)) / 2;
+    confirmMove(`<p class="confirm__name">${esc(p.name)}</p><p>이 프로젝트를 <b>${esc(target.name)}</b> ${after ? '아래' : '위'}로 옮길까요?</p>`, () => {
+      // 되돌릴 때는 원래 앞뒤 프로젝트 사이로 다시 넣음
+      const all = data.projects, at = all.indexOf(p);
+      const origPrev = all[at - 1]?.id, origNext = all[at + 1]?.id;
+      p.order = newOrder;
+      persist({ project: p });
+      pushUndo(`${p.name} · 순서 이동`, () => {
+        const q = projectById(id); if (!q) return;
+        const a = projectById(origPrev), b = projectById(origNext);
+        q.order = !a ? sortKey(b) - 1000 : !b ? sortKey(a) + 1000 : (sortKey(a) + sortKey(b)) / 2;
+        persist({ project: q });
+      });
     });
   }
   function movePhase(key, targetKey, after) {
@@ -1244,30 +1287,87 @@
     if (idx < 0) return;
     if (after) idx++;
     keys.splice(idx, 0, key);
-    const old = data.settings?.phaseOrder;
-    data.settings = { ...(data.settings || {}), phaseOrder: keys };
-    persist({ settings: true });
-    render();
-    toastUndo('팀(단계) 순서를 바꿨습니다 · 모든 프로젝트에 적용', () => {
-      data.settings = { ...(data.settings || {}), phaseOrder: old || [] };
-      persist({ settings: true }); render();
+    confirmMove(`<p><b>${esc(PHASE_MAP[key].name)}</b> 줄을 <b>${esc(PHASE_MAP[targetKey].name)}</b> ${after ? '아래' : '위'}로 옮길까요?</p>
+      <ul class="confirm__list"><li>${keys.map(k => esc(PHASE_MAP[k].name)).join(' → ')}</li><li>모든 프로젝트와 범례에 같이 적용됩니다</li></ul>`, () => {
+      const old = data.settings?.phaseOrder;
+      data.settings = { ...(data.settings || {}), phaseOrder: keys };
+      persist({ settings: true });
+      pushUndo('팀(단계) 순서 변경', () => {
+        data.settings = { ...(data.settings || {}), phaseOrder: old || [] };
+        persist({ settings: true });
+      });
     });
   }
 
+  function removeProjectById(id) {
+    data.projects = data.projects.filter(p => p.id !== id);
+    persist({ removeProject: id });
+  }
+
+  /* ---------- 이동 확인 ---------- */
+  function confirmMove(html, apply) {
+    if (ui.skipMoveConfirm) { apply(); render(); return; }
+    const body = `<div class="confirm">${html}</div>
+      <label class="confirm__skip"><input type="checkbox" id="skipMoveConfirm"> 다음부터 묻지 않기 <small>(⚙ 설정에서 다시 켤 수 있음)</small></label>`;
+    const foot = `<button type="button" class="btn" data-action="modal-close">취소</button>
+      <button type="submit" class="btn btn--primary" value="ok" id="confirmOk">이동</button>`;
+    openModal('이동 확인', body, foot, () => {
+      if (document.getElementById('skipMoveConfirm').checked) ui.skipMoveConfirm = true;
+      apply();
+      return {};
+    });
+    document.getElementById('confirmOk').focus();
+  }
+
+  /* ---------- 되돌리기 (Ctrl+Z / ⌘Z) ---------- */
+  const undoStack = [];
+  const snapshotProject = p => JSON.parse(JSON.stringify(p));
+  function restoreProject(id, snap) {
+    let p = projectById(id);
+    if (!p) { p = JSON.parse(JSON.stringify(snap)); data.projects.push(p); }   // 삭제된 프로젝트 복구
+    else { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, JSON.parse(JSON.stringify(snap))); }
+    persist({ project: p });
+  }
+  function pushUndo(label, fn) {
+    const entry = { label, fn };
+    undoStack.push(entry);
+    if (undoStack.length > 50) undoStack.shift();
+    toastUndo(label, entry);
+  }
+  function runUndo(entry) {
+    const i = undoStack.indexOf(entry);
+    if (i < 0) return;
+    undoStack.splice(i, 1);
+    entry.fn();
+    render();
+    const t = document.querySelector('.toast-undo');
+    if (t) t.hidden = true;
+    toast(`되돌렸습니다 · ${entry.label}`, true);
+  }
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;  // 입력칸은 기본 되돌리기
+    if ($modal.open || drag) return;
+    e.preventDefault();
+    const entry = undoStack[undoStack.length - 1];
+    if (!entry) { toast('되돌릴 작업이 없습니다'); return; }
+    runUndo(entry);
+  });
+
   /* 되돌리기 버튼이 있는 알림 */
   let undoTimer;
-  function toastUndo(msg, undo) {
+  function toastUndo(msg, entry) {
     let t = document.querySelector('.toast-undo');
     if (!t) {
       t = document.createElement('div');
       t.className = 'toast-undo';
       t.setAttribute('role', 'status');
-      t.innerHTML = '<span class="toast-undo__msg"></span><button type="button" class="toast-undo__btn">되돌리기</button>';
+      t.innerHTML = '<span class="toast-undo__msg"></span><button type="button" class="toast-undo__btn">되돌리기 <kbd>Ctrl+Z</kbd></button>';
       document.body.appendChild(t);
     }
     t.querySelector('.toast-undo__msg').textContent = msg;
-    const btn = t.querySelector('.toast-undo__btn');
-    btn.onclick = () => { t.hidden = true; clearTimeout(undoTimer); undo(); };
+    t.querySelector('.toast-undo__btn').onclick = () => { clearTimeout(undoTimer); runUndo(entry); };
     t.hidden = false;
     clearTimeout(undoTimer);
     undoTimer = setTimeout(() => { t.hidden = true; }, 7000);
