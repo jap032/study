@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swiper vs 커스텀 비교</title>
+<meta name="claude:search" content="같은 슬라이드 효과를 Swiper.js 14와 직접 만든 커스텀 스와이프로 나란히 구현해 비교하는 페이지. 3D 커버플로우, 3D 큐브, 패럴랙스 메인 비주얼 세 가지를 양쪽에서 직접 끌어 보며 손을 뗄 때의 느낌, 진행률 연동, 코드량과 용량 차이를 확인할 수 있습니다. 슬라이더 라이브러리 비교, 캐러셀 구현 방식 레퍼런스.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>/* Swiper 14.4.0 swiper-bundle.min.css (MIT) */
+:root{--swiper-theme-color:#007aff}:host{display:block;margin-left:auto;margin-right:auto;position:relative;z-index:1}.swiper{display:block;list-style:none;margin-left:auto;margin-right:auto;overflow:hidden;padding:0;position:relative;z-index:1}.swiper-vertical>.swiper-wrapper{flex-direction:column}.swiper-wrapper{box-sizing:initial;display:flex;height:100%;position:relative;transition-property:transform;transition-timing-function:var(--swiper-wrapper-transition-timing-function,initial);width:100%;z-index:1}.swiper-android .swiper-slide,.swiper-ios .swiper-slide,.swiper-wrapper{transform:translateZ(0)}.swiper-horizontal{touch-action:pan-y}.swiper-vertical{touch-action:pan-x}.swiper-slide{display:block;flex-shrink:0;height:100%;position:relative;transition-property:transform;width:100%}.swiper-slide-invisible-blank{visibility:hidden}.swiper-autoheight,.swiper-autoheight .swiper-slide{height:auto}.swiper-autoheight .swiper-wrapper{align-items:flex-start;transition-property:transform,height}.swiper-backface-hidden .swiper-slide{backface-visibility:hidden;transform:translateZ(0)}.swiper-3d.swiper-css-mode .swiper-wrapper{perspective:1200px}.swiper-3d .swiper-wrapper{transform-style:preserve-3d}.swiper-3d{perspective:1200px;.swiper-cube-shadow,.swiper-slide{transform-style:preserve-3d}}.swiper-css-mode{>.swiper-wrapper{overflow:auto;scrollbar-width:none;-ms-overflow-style:none;&::-webkit-scrollbar{display:none}}>.swiper-wrapper>.swiper-slide{scroll-snap-align:start start}&.swiper-horizontal{>.swiper-wrapper{scroll-snap-type:x mandatory}>.swiper-wrapper>.swiper-slide:first-child{margin-inline-start:var(--swiper-slides-offset-before);scroll-margin-inline-start:var(--swiper-slides-offset-before)}>.swiper-wrapper>.swiper-slide:last-child{margin-inline-end:var(--swiper-slides-offset-after)}}&.swiper-vertical{>.swiper-wrapper{scroll-snap-type:y mandatory}>.swiper-wrapper>.swiper-slide:first-child{margin-block-start:var(--swiper-slides-offset-before);scroll-margin-block-start:var(--swiper-slides-offset-before)}>.swiper-wrapper>.swiper-slide:last-child{margin-block-end:var(--swiper-slides-offset-after)}}&.swiper-free-mode{>.swiper-wrapper{scroll-snap-type:none}>.swiper-wrapper>.swiper-slide{scroll-snap-align:none}}&.swiper-centered{>.swiper-wrapper:before{content:"";flex-shrink:0;order:9999}>.swiper-wrapper>.swiper-slide{scroll-snap-align:center center;scroll-snap-stop:always}}&.swiper-centered.swiper-horizontal{>.swiper-wrapper>.swiper-slide:first-child{margin-inline-start:var(--swiper-centered-offset-before)}>.swiper-wrapper:before{height:100%;min-height:1px;width:var(--swiper-centered-offset-after)}}&.swiper-centered.swiper-vertical{>.swiper-wrapper>.swiper-slide:first-child{margin-block-start:var(--swiper-centered-offset-before)}>.swiper-wrapper:before{height:var(--swiper-centered-offset-after);min-width:1px;width:100%}}}.swiper-3d{.swiper-slide-shadow,.swiper-slide-shadow-bottom,.swiper-slide-shadow-left,.swiper-slide-shadow-right,.swiper-slide-shadow-top{height:100%;left:0;pointer-events:none;position:absolute;top:0;width:100%;z-index:10}.swiper-slide-shadow{background:#00000026}.swiper-slide-shadow-left{background-image:linear-gradient(270deg,#00000080,#0000)}.swiper-slide-shadow-right{background-image:linear-gradient(90deg,#00000080,#0000)}.swiper-slide-shadow-top{background-image:linear-gradient(0deg,#00000080,#0000)}.swiper-slide-shadow-bottom{background-image:linear-gradient(180deg,#00000080,#0000)}}.swiper-lazy-preloader{border:4px solid var(--swiper-preloader-color,var(--swiper-theme-color));border-radius:50%;border-top:4px solid #0000;box-sizing:border-box;height:42px;left:50%;margin-left:-21px;margin-top:-21px;position:absolute;top:50%;transform-origin:50%;width:42px;z-index:10}.swiper-watch-progress .swiper-slide-visible,.swiper:not(.swiper-watch-progress){.swiper-lazy-preloader{animation:swiper-preloader-spin 1s linear infinite}}.swiper-lazy-preloader-white{--swiper-preloader-color:#fff}.swiper-lazy-preloader-black{--swiper-preloader-color:#000}@keyframes swiper-preloader-spin{0%{transform:rotate(0deg)}to{transform:rotate(1turn)}}.swiper-virtual .swiper-slide{-webkit-backface-visibility:hidden;transform:translateZ(0)}.swiper-virtual.swiper-css-mode{.swiper-wrapper:after{content:"";left:0;pointer-events:none;position:absolute;top:0}}.swiper-virtual.swiper-css-mode.swiper-horizontal{.swiper-wrapper:after{height:1px;width:var(--swiper-virtual-size)}}.swiper-virtual.swiper-css-mode.swiper-vertical{.swiper-wrapper:after{height:var(--swiper-virtual-size);width:1px}}:root{--swiper-navigation-size:44px}.swiper-button-next,.swiper-button-prev{align-items:center;color:var(--swiper-navigation-color,var(--swiper-theme-color));cursor:pointer;display:flex;height:var(--swiper-navigation-size);justify-content:center;position:absolute;width:var(--swiper-navigation-size);z-index:10;&.swiper-button-disabled{cursor:auto;opacity:.35;pointer-events:none}&.swiper-button-hidden{cursor:auto;opacity:0;pointer-events:none}.swiper-navigation-disabled &{display:none!important}::slotted(svg),svg{height:100%;object-fit:contain;transform-origin:center;width:100%;fill:currentColor;pointer-events:none}}.swiper-button-lock{display:none}.swiper-button-next,.swiper-button-prev{margin-top:calc(0px - var(--swiper-navigation-size)/2);top:var(--swiper-navigation-top-offset,50%)}.swiper-button-prev{left:var(--swiper-navigation-sides-offset,4px);right:auto;.swiper-navigation-icon,::slotted(.swiper-navigation-icon){transform:rotate(180deg)}}.swiper-button-next{left:auto;right:var(--swiper-navigation-sides-offset,4px)}.swiper-horizontal{.swiper-button-next,.swiper-button-prev,~.swiper-button-next,~.swiper-button-prev{margin-left:0;margin-top:calc(0px - var(--swiper-navigation-size)/2);top:var(--swiper-navigation-top-offset,50%)}&.swiper-rtl .swiper-button-next,&.swiper-rtl~.swiper-button-next,&~.swiper-button-prev,.swiper-button-prev{left:var(--swiper-navigation-sides-offset,4px);right:auto}&.swiper-rtl .swiper-button-prev,&.swiper-rtl~.swiper-button-prev,&~.swiper-button-next,.swiper-button-next{left:auto;right:var(--swiper-navigation-sides-offset,4px)}&.swiper-rtl .swiper-button-next,&.swiper-rtl~.swiper-button-next,&~.swiper-button-prev,.swiper-button-prev{.swiper-navigation-icon,::slotted(.swiper-navigation-icon){transform:rotate(180deg)}}&.swiper-rtl .swiper-button-prev,&.swiper-rtl~.swiper-button-prev{.swiper-navigation-icon,::slotted(.swiper-navigation-icon){transform:rotate(0deg)}}}.swiper-vertical{.swiper-button-next,.swiper-button-prev,~.swiper-button-next,~.swiper-button-prev{left:var(--swiper-navigation-top-offset,50%);margin-left:calc(0px - var(--swiper-navigation-size)/2);margin-top:0;right:auto}.swiper-button-prev,~.swiper-button-prev{bottom:auto;top:var(--swiper-navigation-sides-offset,4px);.swiper-navigation-icon,::slotted(.swiper-navigation-icon){transform:rotate(-90deg)}}.swiper-button-next,~.swiper-button-next{bottom:var(--swiper-navigation-sides-offset,4px);top:auto;.swiper-navigation-icon,::slotted(.swiper-navigation-icon){transform:rotate(90deg)}}}.swiper-pagination{position:absolute;text-align:center;transform:translateZ(0);transition:opacity .3s;z-index:10;&.swiper-pagination-hidden{opacity:0}&.swiper-pagination-disabled,.swiper-pagination-disabled>&{display:none!important}}.swiper-horizontal>.swiper-pagination-bullets,.swiper-pagination-bullets.swiper-pagination-horizontal,.swiper-pagination-custom,.swiper-pagination-fraction{bottom:var(--swiper-pagination-bottom,8px);left:0;top:var(--swiper-pagination-top,auto);width:100%}.swiper-pagination-bullets-dynamic{font-size:0;overflow:hidden;.swiper-pagination-bullet{position:relative;transform:scale(.33)}.swiper-pagination-bullet-active,.swiper-pagination-bullet-active-main{transform:scale(1)}.swiper-pagination-bullet-active-prev{transform:scale(.66)}.swiper-pagination-bullet-active-prev-prev{transform:scale(.33)}.swiper-pagination-bullet-active-next{transform:scale(.66)}.swiper-pagination-bullet-active-next-next{transform:scale(.33)}}.swiper-pagination-bullet{background:var(--swiper-pagination-bullet-inactive-color,#000);border-radius:var(--swiper-pagination-bullet-border-radius,50%);display:inline-block;height:var(--swiper-pagination-bullet-height,var(--swiper-pagination-bullet-size,8px));opacity:var(--swiper-pagination-bullet-inactive-opacity,.2);width:var(--swiper-pagination-bullet-width,var(--swiper-pagination-bullet-size,8px));button&{appearance:none;border:none;box-shadow:none;margin:0;padding:0}.swiper-pagination-clickable &{cursor:pointer}&:only-child{display:none!important}}.swiper-pagination-bullet-active{background:var(--swiper-pagination-color,var(--swiper-theme-color));opacity:var(--swiper-pagination-bullet-opacity,1)}.swiper-pagination-vertical.swiper-pagination-bullets,.swiper-vertical>.swiper-pagination-bullets{left:var(--swiper-pagination-left,auto);right:var(--swiper-pagination-right,8px);top:50%;transform:translate3d(0,-50%,0);.swiper-pagination-bullet{display:block;margin:var(--swiper-pagination-bullet-vertical-gap,6px) 0}&.swiper-pagination-bullets-dynamic{top:50%;transform:translateY(-50%);width:8px;.swiper-pagination-bullet{display:inline-block;transition:transform .2s,top .2s}}}.swiper-horizontal>.swiper-pagination-bullets,.swiper-pagination-horizontal.swiper-pagination-bullets{.swiper-pagination-bullet{margin:0 var(--swiper-pagination-bullet-horizontal-gap,4px)}&.swiper-pagination-bullets-dynamic{left:50%;transform:translateX(-50%);white-space:nowrap;.swiper-pagination-bullet{transition:transform .2s,left .2s}}}.swiper-horizontal.swiper-rtl>.swiper-pagination-bullets-dynamic .swiper-pagination-bullet{transition:transform .2s,right .2s}.swiper-pagination-fraction{color:var(--swiper-pagination-fraction-color,inherit)}.swiper-pagination-progressbar{background:var(--swiper-pagination-progressbar-bg-color,#00000040);position:absolute;.swiper-pagination-progressbar-fill{background:var(--swiper-pagination-color,var(--swiper-theme-color));height:100%;left:0;position:absolute;top:0;transform:scale(0);transform-origin:left top;width:100%}.swiper-rtl & .swiper-pagination-progressbar-fill{transform-origin:right top}&.swiper-pagination-horizontal,&.swiper-pagination-vertical.swiper-pagination-progressbar-opposite,.swiper-horizontal>&,.swiper-vertical>&.swiper-pagination-progressbar-opposite{height:var(--swiper-pagination-progressbar-size,4px);left:0;top:0;width:100%}&.swiper-pagination-horizontal.swiper-pagination-progressbar-opposite,&.swiper-pagination-vertical,.swiper-horizontal>&.swiper-pagination-progressbar-opposite,.swiper-vertical>&{height:100%;left:0;top:0;width:var(--swiper-pagination-progressbar-size,4px)}}.swiper-pagination-lock{display:none}.swiper-scrollbar{background:var(--swiper-scrollbar-bg-color,#0000001a);border-radius:var(--swiper-scrollbar-border-radius,10px);position:relative;touch-action:none;&.swiper-scrollbar-disabled,.swiper-scrollbar-disabled>&{display:none!important}&.swiper-scrollbar-horizontal,.swiper-horizontal>&{bottom:var(--swiper-scrollbar-bottom,4px);height:var(--swiper-scrollbar-size,4px);left:var(--swiper-scrollbar-sides-offset,1%);position:absolute;top:var(--swiper-scrollbar-top,auto);width:calc(100% - var(--swiper-scrollbar-sides-offset, 1%)*2);z-index:50}&.swiper-scrollbar-vertical,.swiper-vertical>&{height:calc(100% - var(--swiper-scrollbar-sides-offset, 1%)*2);left:var(--swiper-scrollbar-left,auto);position:absolute;right:var(--swiper-scrollbar-right,4px);top:var(--swiper-scrollbar-sides-offset,1%);width:var(--swiper-scrollbar-size,4px);z-index:50}}.swiper-scrollbar-drag{background:var(--swiper-scrollbar-drag-bg-color,#00000080);border-radius:var(--swiper-scrollbar-border-radius,10px);height:100%;left:0;position:relative;top:0;width:100%}.swiper-scrollbar-cursor-drag{cursor:move}.swiper-scrollbar-lock{display:none}.swiper-zoom-container{align-items:center;display:flex;height:100%;justify-content:center;text-align:center;width:100%;>canvas,>img,>svg{max-height:100%;max-width:100%;object-fit:contain}}.swiper-slide-zoomed{cursor:move;touch-action:none}.swiper .swiper-notification{left:0;opacity:0;pointer-events:none;position:absolute;top:0;z-index:-1000}.swiper-free-mode>.swiper-wrapper{margin:0 auto;transition-timing-function:ease-out}.swiper-grid>.swiper-wrapper{flex-wrap:wrap}.swiper-grid-column>.swiper-wrapper{flex-direction:column;flex-wrap:wrap}.swiper-fade{&.swiper-free-mode{.swiper-slide{transition-timing-function:ease-out}}.swiper-slide{pointer-events:none;transition-property:opacity;.swiper-slide{pointer-events:none}}.swiper-slide-active{pointer-events:auto;& .swiper-slide-active{pointer-events:auto}}}.swiper.swiper-cube{overflow:visible}.swiper-cube{.swiper-slide{backface-visibility:hidden;height:100%;pointer-events:none;transform-origin:0 0;visibility:hidden;width:100%;z-index:1;.swiper-slide{pointer-events:none}}&.swiper-rtl .swiper-slide{transform-origin:100% 0}.swiper-slide-active{&,& .swiper-slide-active{pointer-events:auto}}.swiper-slide-active,.swiper-slide-next,.swiper-slide-prev{pointer-events:auto;visibility:visible}.swiper-cube-shadow{bottom:0;height:100%;left:0;opacity:.6;position:absolute;width:100%;z-index:0;&:before{background:#000;bottom:0;content:"";filter:blur(50px);left:0;position:absolute;right:0;top:0}}}.swiper-cube{.swiper-slide-next+.swiper-slide{pointer-events:auto;visibility:visible}}.swiper-cube{.swiper-slide-shadow-cube.swiper-slide-shadow-bottom,.swiper-slide-shadow-cube.swiper-slide-shadow-left,.swiper-slide-shadow-cube.swiper-slide-shadow-right,.swiper-slide-shadow-cube.swiper-slide-shadow-top{backface-visibility:hidden;z-index:0}}.swiper.swiper-flip{overflow:visible}.swiper-flip{.swiper-slide{backface-visibility:hidden;pointer-events:none;z-index:1;.swiper-slide{pointer-events:none}}.swiper-slide-active{&,& .swiper-slide-active{pointer-events:auto}}}.swiper-flip{.swiper-slide-shadow-flip.swiper-slide-shadow-bottom,.swiper-slide-shadow-flip.swiper-slide-shadow-left,.swiper-slide-shadow-flip.swiper-slide-shadow-right,.swiper-slide-shadow-flip.swiper-slide-shadow-top{backface-visibility:hidden;z-index:0}}.swiper-creative{.swiper-slide{backface-visibility:hidden;overflow:hidden;transition-property:transform,opacity,height}}.swiper.swiper-cards{overflow:visible}.swiper-cards{.swiper-slide{backface-visibility:hidden;overflow:hidden;transform-origin:center bottom}}</style>
+<style>
+/*
+  VOICE  실무 비교표 — 같은 조건, 같은 그림, 차이만 보이게
+  IDEA   시험대: 왼쪽 Swiper, 오른쪽 커스텀을 같은 무대에 올려 직접 끌어 보는 비교
+  PICTURE 각 쌍의 무대 두 개 (같은 카드·큐브·풍경)
+  COLOUR 회녹색 바탕 + 잉크, Swiper 표식은 파랑, 커스텀 표식은 주홍
+  TYPE   Space Grotesk + IBM Plex Sans KR
+*/
+:root{
+  --bg:#e9ece8; --surface:#f6f7f4; --ink:#14171a; --muted:#59616b; --line:#cfd4cd;
+  --accent:#d9381e; --accent-soft:#f6d9d1; --sw:#3a5bd9; --sw-soft:#dbe2fb; --stage:#dfe3dc;
+  --ease-out-expo:cubic-bezier(.16,1,.3,1);
+  --dur-micro:180ms; --dur-ui:360ms;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-display:"Space Grotesk",var(--f-body);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;--sw:#8fa8ff;--sw-soft:#1f2747;--stage:#1a1e1b;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;--sw:#8fa8ff;--sw-soft:#1f2747;--stage:#1a1e1b;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit;min-width:0}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.page{max-width:1240px;margin:0 auto;padding:40px 16px 80px;display:grid;gap:64px}
+.intro h1{margin:0;font:700 clamp(32px,6vw,52px)/1.05 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.intro p{margin:12px 0 0;color:var(--muted);max-width:68ch}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+@media (hover:hover){.toc a:hover{border-color:var(--ink)}}
+
+/* ── 비교 블록 ── */
+.demo-block{display:grid;gap:16px}
+.demo-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.demo-head h3{margin:0;font:600 clamp(22px,3.4vw,28px)/1.2 var(--f-display);letter-spacing:-.02em}
+.demo-head p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:66ch}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.seg button{font:600 13px/1 var(--f-body);color:var(--muted);background:none;border:0;border-radius:999px;padding:10px 16px;min-height:40px;cursor:pointer;transition:color var(--dur-micro),background-color var(--dur-micro)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:880px){.pair{grid-template-columns:1fr}}
+.panel{display:grid;gap:10px;align-content:start}
+.panel-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.tag{font:700 12px/1 var(--f-display);padding:6px 10px;border-radius:999px;color:#fff;background:var(--accent)}
+.tag.sw{background:var(--sw)}
+.panel-h small{color:var(--muted);font-weight:500;font-size:13px}
+.notes{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.notes li{padding-left:14px;position:relative}
+.notes li::before{content:"";position:absolute;left:2px;top:.7em;width:5px;height:5px;border-radius:50%;background:currentColor}
+.notes b{color:var(--ink);font-weight:600}
+.demo-viewport{margin:0 auto;width:100%;border-radius:16px;overflow:hidden;background:var(--stage);border:1px solid var(--line);
+  transition:width var(--dur-ui) var(--ease-out-expo),border-radius var(--dur-ui) var(--ease-out-expo)}
+.demo-viewport[data-mode="mobile"]{width:min(390px,100%);border-radius:34px;border:8px solid var(--ink)}
+.demo-stage{position:relative;height:clamp(380px,40vw,480px);container-type:inline-size;overflow:hidden;outline-offset:-4px;background:var(--stage)}
+.demo-viewport[data-mode="mobile"] .demo-stage{height:min(620px,72dvh)}
+.dark .demo-stage{background:#1a1d1b}
+details.code{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.code summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px}
+details.code pre{margin:0;padding:0 14px 14px;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,monospace}
+.verdict{margin:0;padding:12px 16px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:15px}
+.verdict b{font-weight:700}
+
+/* ── 공통 슬라이더 UI ── */
+.sw-stage{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.sw-stage:active{cursor:grabbing}
+.nav{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:center;gap:10px;z-index:200;pointer-events:none}
+.nav>*{pointer-events:auto}
+.nav-b{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 86%,transparent);color:var(--ink);display:grid;place-items:center;cursor:pointer;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform var(--dur-micro) var(--ease-out-expo)}
+.nav-b:active{transform:scale(.92)}
+.nav-b svg,.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.count{min-width:64px;text-align:center;font:600 13px/1 var(--f-display);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ── 커버플로우 카드 (양쪽 공통 그림) ── */
+.cf-art{position:absolute;inset:0 -12%;
+  background:radial-gradient(circle at 62% 34%,var(--c) 0 15%,transparent 15.5%),
+             linear-gradient(180deg,transparent 0 63%,rgba(0,0,0,.14) 63% 64%,transparent 64%),
+             linear-gradient(180deg,var(--a) 0 63%,var(--b) 63%)}
+.card figcaption{position:absolute;left:16px;right:16px;bottom:14px;color:#fff;display:grid;gap:2px;z-index:2}
+.card small{font:500 12px/1 var(--f-display);opacity:.75}
+.card strong{font:700 clamp(22px,calc(var(--cw)*.14),36px)/1 var(--f-display);letter-spacing:-.03em}
+.cf-cap{position:absolute;left:16px;right:16px;bottom:66px;text-align:center;z-index:150;pointer-events:none}
+.cf-cap b{display:block;font:600 16px/1.3 var(--f-body)}
+.cf-cap span{font-size:14px;color:var(--muted)}
+/* 커스텀 */
+.cf{perspective:1100px;--cw:220px}
+.cf-track{position:absolute;inset:0;transform-style:preserve-3d}
+.cf .card{position:absolute;left:50%;top:42%;width:var(--cw);aspect-ratio:4/5;margin:0;translate:-50% -50%;border-radius:18px;overflow:hidden;will-change:transform;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 30px 50px -28px rgba(0,0,0,.55)}
+.cf-shade{position:absolute;inset:0;background:#0b0d0c;opacity:var(--sh,0);pointer-events:none;z-index:3}
+@media (hover:hover){.cf[data-mode="pc"] .card:hover .cf-shade{opacity:calc(var(--sh,0) * .35)}}
+/* Swiper */
+.s-cf{--cw:220px}
+.s-cf .swiper{position:absolute;inset:0 0 16%;overflow:visible}
+.s-cf .swiper-wrapper{align-items:center}
+.s-cf .card{width:var(--cw);height:auto;aspect-ratio:4/5;margin:0;border-radius:18px;overflow:hidden;box-shadow:0 30px 50px -28px rgba(0,0,0,.55)}
+.s-cf .swiper-slide{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.s-cf .swiper-slide-shadow-left,.s-cf .swiper-slide-shadow-right{z-index:3}
+
+/* ── 큐브 면 (양쪽 공통) ── */
+.cb,.s-cb{--w:260px;--h:320px}
+.cb-face{position:absolute;inset:0;border-radius:6px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:var(--bgc);color:var(--fgc)}
+.cb-face small{font:600 12px/1 var(--f-display);opacity:.75}
+.cb-face strong{font:700 clamp(30px,calc(var(--w)*.17),52px)/.95 var(--f-display);letter-spacing:-.04em}
+.cb-face p{margin:8px 0 0;font-size:14px;line-height:1.5;opacity:.85}
+.cb-face svg{width:40%;height:auto;align-self:flex-end;fill:none;stroke:currentColor;stroke-width:5;opacity:.9}
+/* 커스텀 */
+.cb{perspective:1300px}
+.cb-cube{position:absolute;left:50%;top:44%;width:var(--w);height:var(--h);translate:-50% -50%;transform-style:preserve-3d;will-change:transform}
+.cb .cb-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cb-shade{position:absolute;inset:0;background:#000;opacity:var(--sh,0);pointer-events:none}
+.cb-floor{position:absolute;left:50%;top:calc(44% + var(--h)/2 + 16px);width:calc(var(--w)*1.1);height:26px;translate:-50% 0;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.28),transparent);will-change:transform,opacity}
+/* Swiper */
+.s-cb .swiper{position:absolute;left:50%;top:44%;width:var(--w);height:var(--h);translate:-50% -50%}
+.s-cb .swiper-slide{border-radius:6px}
+
+/* ── 패럴랙스 메인 비주얼 (양쪽 공통) ── */
+.hero{color:#fff}
+.b-slide{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.s-hero .b-slide{position:relative}
+.b-layer{position:absolute;top:0;bottom:0;left:-20%;width:140%;will-change:transform}
+.b-layer svg{width:100%;height:100%;display:block}
+.h-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(8,9,10,.55),rgba(8,9,10,.1) 62%,transparent),linear-gradient(0deg,rgba(8,9,10,.6),transparent 45%)}
+.h-copy{position:absolute;left:clamp(72px,9cqi,100px);right:20px;bottom:clamp(96px,15cqi,124px);max-width:520px;will-change:transform,opacity}
+.h-eye{display:block;font:600 13px/1.2 var(--f-display);opacity:.85;margin-bottom:10px}
+.h-title{margin:0;font:700 clamp(30px,7cqi,56px)/1.06 var(--f-body);letter-spacing:-.035em;word-break:keep-all}
+.h-body{margin:12px 0 0;font-size:15px;line-height:1.6;max-width:40ch;opacity:.9;word-break:keep-all}
+.ib{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,14,.25);color:#fff;display:grid;place-items:center;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform var(--dur-micro) var(--ease-out-expo)}
+.ib:active{transform:scale(.92)}
+.ib .i-play{display:none;fill:currentColor;stroke:none}
+.ib[data-paused="true"] .i-play{display:block}.ib[data-paused="true"] .i-pause{display:none}
+.b-dots{position:absolute;left:0;right:0;bottom:clamp(18px,4cqi,32px);display:flex;justify-content:center;align-items:center;gap:2px;z-index:50;pointer-events:none}
+.b-dots>*,.b-dots .sw-dots>*{pointer-events:auto}
+.b-dots .sw-dots{position:static;display:flex;gap:2px;width:auto;transform:none}
+.b-dot{width:34px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.b-dot b{display:block;width:28px;height:8px;border-radius:4px;background:rgba(255,255,255,.45);overflow:hidden;clip-path:inset(0 var(--x,10px) 0 var(--x,10px) round 4px)}
+.b-dot b::after{content:"";display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--f,0))}
+.s-hero .b-dot b{transition:clip-path 400ms var(--ease-out-expo)}
+.s-hero .b-dot.is-active b{--x:0px}
+.b-dots .ib{margin-left:10px;width:36px;height:36px}
+.b-arrow{position:absolute;top:50%;translate:0 -50%;z-index:50}
+.b-arrow[data-dir="-1"]{left:clamp(10px,2.4cqi,20px)}.b-arrow[data-dir="1"]{right:clamp(10px,2.4cqi,20px)}
+.s-hero .swiper{position:absolute;inset:0}
+@container (max-width:560px){
+  .b-arrow{top:auto;bottom:clamp(18px,4cqi,32px);translate:none}
+  .h-copy{left:20px}
+  .b-dot{width:22px}.b-dot b{width:20px;--x:6px}.s-hero .b-dot.is-active b{--x:0px}
+}
+
+/* ── 요약표 ── */
+.sum h2{margin:0 0 12px;font:600 clamp(22px,3.4vw,28px)/1.2 var(--f-display);letter-spacing:-.02em}
+.sum table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.sum th,.sum td{text-align:left;padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+.sum thead th{border-top:0;font-size:13px;color:var(--muted)}
+.sum tbody th{font-weight:600;white-space:nowrap}
+.sum .note{margin:10px 0 0;color:var(--muted);font-size:14px}
+@media(max-width:600px){.sum thead{display:none}.sum tr{display:grid;padding-block:6px;border-top:1px solid var(--line)}.sum th,.sum td{border:0;padding:4px 14px}
+  .sum td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:600}}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="intro">
+  <h1>Swiper.js vs 커스텀 스와이프</h1>
+  <p>같은 그림, 같은 컨트롤로 두 번씩 만들었습니다. 왼쪽은 Swiper 14.4의 기본 효과 모듈, 오른쪽은 Pointer Events와 스프링으로 직접 짠 버전입니다. 양쪽을 번갈아 끌어 보면서 손을 뗄 때, 도중에 다시 잡을 때, 빠르게 튕길 때를 비교해 보세요.</p>
+  <ul class="toc">
+    <li><a href="#cmp-coverflow">3D 커버플로우</a></li>
+    <li><a href="#cmp-cube">3D 큐브</a></li>
+    <li><a href="#cmp-hero">패럴랙스 메인 비주얼</a></li>
+    <li><a href="#summary">요약</a></li>
+  </ul>
+</header>
+
+<!-- 1. 커버플로우 -->
+<section class="demo-block" id="cmp-coverflow" data-pair="coverflow">
+  <div class="demo-head">
+    <div><h3>3D 커버플로우</h3><p>무한 반복, 옆 카드 누르면 이동, 휠·버튼·방향키 지원은 양쪽이 같습니다.</p></div>
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-mode="pc" aria-pressed="true">PC</button><button type="button" data-mode="mobile" aria-pressed="false">모바일</button></div>
+  </div>
+  <div class="pair">
+    <div class="panel">
+      <div class="panel-h"><span class="tag sw">Swiper</span>effect: 'coverflow' <small>loop · slideToClickedSlide</small></div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage sw-stage s-cf" tabindex="0" aria-label="Swiper 커버플로우">
+        <div class="swiper"><div class="swiper-wrapper"></div></div>
+        <div class="cf-cap" aria-hidden="true"><b></b><span></span></div>
+        <div class="nav"><button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="count" aria-live="polite"></span><button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div></div>
+      <ul class="notes"><li><b>손을 뗄 때</b> 정해진 시간(600ms) 동안 이징으로 이동합니다. 세게 튕겨도 한 장씩 넘어갑니다.</li><li><b>주의</b> 멀리 있는 카드는 90° 넘게 돌아 뒤집히므로 <code>backface-visibility: hidden</code>을 덧붙였습니다.</li><li><b>장점</b> 옵션 몇 줄로 끝나고, 카드 가장자리 그림자도 자동으로 붙습니다.</li></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="tag">커스텀</span>진행값 + 스프링 <small>속도 투영 스냅</small></div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage sw-stage cf" tabindex="0" aria-label="커스텀 커버플로우">
+        <div class="cf-track"></div>
+        <div class="cf-cap" aria-hidden="true"><b></b><span></span></div>
+        <div class="nav"><button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="count" aria-live="polite"></span><button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div></div>
+      <ul class="notes"><li><b>손을 뗄 때</b> 놓는 속도로 도착 장을 계산해 최대 3장까지 미끄러지고, 스프링으로 멈춥니다.</li><li><b>도중에 다시 잡으면</b> 움직이던 자리에서 바로 이어집니다. 옆 카드는 커서를 올리면 밝아집니다.</li></ul>
+    </div>
+  </div>
+  <details class="code"><summary>Swiper 설정 코드 보기</summary><pre><code>new Swiper(el, {
+  effect: 'coverflow', loop: true, centeredSlides: true,
+  slidesPerView: 'auto', grabCursor: true, speed: 600,
+  slideToClickedSlide: true, mousewheel: { forceToAxis: true },
+  coverflowEffect: { rotate: 52, stretch: '44%', depth: 150, modifier: 1, slideShadows: true },
+  navigation: { prevEl, nextEl },
+});</code></pre></details>
+</section>
+
+<!-- 2. 큐브 -->
+<section class="demo-block" id="cmp-cube" data-pair="cube">
+  <div class="demo-head">
+    <div><h3>3D 큐브</h3><p>네 면 상자를 돌려 넘기는 전환입니다. 그림자 처리 방식이 가장 크게 다릅니다.</p></div>
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-mode="pc" aria-pressed="true">PC</button><button type="button" data-mode="mobile" aria-pressed="false">모바일</button></div>
+  </div>
+  <div class="pair">
+    <div class="panel">
+      <div class="panel-h"><span class="tag sw">Swiper</span>effect: 'cube' <small>shadow · slideShadows</small></div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage sw-stage s-cb" tabindex="0" aria-label="Swiper 큐브">
+        <div class="swiper"><div class="swiper-wrapper"></div></div>
+        <div class="nav"><button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="count" aria-live="polite"></span><button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div></div>
+      <ul class="notes"><li><b>손을 뗄 때</b> 700ms 이징으로 가까운 면에 맞춥니다.</li><li><b>장점</b> 바닥 그림자와 면 음영이 기본 제공됩니다. 끝까지 끌면 다음 면을 넘어 계속 돌아갑니다.</li></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="tag">커스텀</span>rotateY + 스프링 <small>고무줄 저항 · 잡으면 축소</small></div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage sw-stage cb" tabindex="0" aria-label="커스텀 큐브">
+        <i class="cb-floor"></i><div class="cb-cube"></div>
+        <div class="nav"><button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="count" aria-live="polite"></span><button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      </div></div>
+      <ul class="notes"><li><b>손을 뗄 때</b> 놓는 속도를 이어받아 돌다가 스프링으로 멈춥니다.</li><li><b>잡는 동안</b> 상자가 살짝 작아지며 떠오르고, 한 면 이상 끌면 고무줄처럼 버팁니다.</li></ul>
+    </div>
+  </div>
+  <details class="code"><summary>Swiper 설정 코드 보기</summary><pre><code>new Swiper(el, {
+  effect: 'cube', loop: true, grabCursor: true, speed: 700,
+  cubeEffect: { shadow: true, slideShadows: true, shadowOffset: 28, shadowScale: 0.92 },
+  mousewheel: { forceToAxis: true }, navigation: { prevEl, nextEl },
+});</code></pre></details>
+</section>
+
+<!-- 3. 메인 비주얼 -->
+<section class="demo-block dark" id="cmp-hero" data-pair="hero">
+  <div class="demo-head">
+    <div><h3>패럴랙스 메인 비주얼</h3><p>하늘·먼 산·가까운 산·글자가 다른 속도로 지나가고, 알약 dots가 자동 재생 남은 시간을 채웁니다.</p></div>
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-mode="pc" aria-pressed="true">PC</button><button type="button" data-mode="mobile" aria-pressed="false">모바일</button></div>
+  </div>
+  <div class="pair">
+    <div class="panel">
+      <div class="panel-h"><span class="tag sw">Swiper</span>parallax + autoplay <small>data-swiper-parallax</small></div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage hero s-hero" tabindex="0" aria-label="Swiper 패럴랙스 메인 비주얼">
+        <div class="swiper"><div class="swiper-wrapper"></div></div>
+        <button class="ib b-arrow" type="button" data-dir="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="ib b-arrow" type="button" data-dir="1" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="b-dots"><div class="sw-dots"></div><button class="ib" type="button" data-play aria-label="자동 재생 정지"><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>
+      </div></div>
+      <ul class="notes"><li><b>dots</b> 활성 점이 바뀐 뒤 CSS 전환으로 늘어납니다. 드래그 위치와는 따로 움직입니다.</li><li><b>장점</b> 층마다 속성 하나(<code>data-swiper-parallax</code>)만 붙이면 되고, 자동 재생 남은 시간 이벤트가 있습니다.</li></ul>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="tag">커스텀</span>진행값 하나로 층·dots 동시 계산</div>
+      <div class="demo-viewport" data-mode="pc"><div class="demo-stage hero sw-stage c-hero" tabindex="0" aria-label="커스텀 패럴랙스 메인 비주얼">
+        <div class="b-track"></div>
+        <button class="ib b-arrow nav-b" type="button" data-dir="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="ib b-arrow nav-b" type="button" data-dir="1" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="b-dots"><span class="b-dl"></span><button class="ib" type="button" data-play aria-label="자동 재생 정지"><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>
+        <span class="count" hidden aria-live="polite"></span>
+      </div></div>
+      <ul class="notes"><li><b>dots</b> 끄는 손가락 위치에 맞춰 두 점이 동시에 줄고 늘어납니다.</li><li><b>손을 뗄 때</b> 속도를 이어받는 스프링이라 끝이 부드럽게 감속합니다.</li></ul>
+    </div>
+  </div>
+  <details class="code"><summary>Swiper 설정 코드 보기</summary><pre><code>new Swiper(el, {
+  loop: true, speed: 900, parallax: true, grabCursor: true,
+  autoplay: { delay: 5600, disableOnInteraction: false },
+  pagination: { el: dots, clickable: true, bulletClass: 'b-dot', bulletActiveClass: 'is-active',
+    renderBullet: (i, cls) =&gt; `&lt;button class="${cls}"&gt;&lt;b&gt;&lt;/b&gt;&lt;/button&gt;` },
+  navigation: { prevEl, nextEl },
+  on: { autoplayTimeLeft(s, ms, pct) { /* 활성 점 채우기 = 1 - pct */ } },
+});
+// 각 층: &lt;div class="b-layer" data-swiper-parallax="…px"&gt;</code></pre></details>
+</section>
+
+<section class="sum" id="summary">
+  <h2>요약</h2>
+  <table>
+    <thead><tr><th></th><th>Swiper.js 14.4</th><th>커스텀</th></tr></thead>
+    <tbody>
+      <tr><th>손을 뗄 때</th><td data-l="Swiper">정해진 시간 + 이징. 속도와 무관하게 같은 시간</td><td data-l="커스텀">놓는 속도를 이어받는 스프링, 세게 튕기면 여러 장</td></tr>
+      <tr><th>이동 중 다시 잡기</th><td data-l="Swiper">현재 위치에서 잡히지만 전환 시간이 다시 시작됨</td><td data-l="커스텀">속도까지 그대로 이어서 방향 전환</td></tr>
+      <tr><th>진행률 연동 UI</th><td data-l="Swiper"><code>progress</code>·<code>setTranslate</code> 이벤트로 직접 연결 필요</td><td data-l="커스텀">진행값 하나로 모든 층과 dots를 같은 프레임에 계산</td></tr>
+      <tr><th>구현 시간</th><td data-l="Swiper">설정 10줄 안팎</td><td data-l="커스텀">효과 하나에 60–120줄 + 공통 컨트롤러</td></tr>
+      <tr><th>용량 (gzip)</th><td data-l="Swiper">JS 약 43KB + CSS 약 3KB (번들 전체)</td><td data-l="커스텀">이 페이지 커스텀 코드 전체 약 8KB</td></tr>
+      <tr><th>기본 제공</th><td data-l="Swiper">반응형 breakpoints, 지연 로딩, a11y 문구, 썸네일 연동, 가상 슬라이드</td><td data-l="커스텀">필요한 것만 직접 추가</td></tr>
+      <tr><th>잘 맞는 곳</th><td data-l="Swiper">상품·카드 목록 등 여러 곳에 반복되는 일반 슬라이더</td><td data-l="커스텀">메인 비주얼처럼 손맛과 연출이 핵심인 한두 곳</td></tr>
+    </tbody>
+  </table>
+  <p class="note">용량은 swiper@14.4.0 패키지의 swiper-bundle.min.js·css를 gzip으로 직접 재서 반올림한 값입니다. 모듈만 골라 빌드하면 Swiper 쪽이 더 작아집니다.</p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@14.4.0/swiper-bundle.min.js"></script>
+<script>
+{
+/* ── 틀 공통 유틸 (수정하지 말고 재사용) ── */
+const IDQ = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  /* 스프링: 속도를 상태로 들고 다녀 도중에 목표가 바뀌어도 끊기지 않는다 */
+  function spring(value = 0, { k = 380, c = 32 } = {}) {
+    return {
+      v: value, vel: 0, target: value, k, c,
+      step(dt) {
+        const a = -this.k * (this.v - this.target) - this.c * this.vel;
+        this.vel += a * dt; this.v += this.vel * dt;
+        return this;
+      },
+      settled() { return Math.abs(this.v - this.target) < 0.01 && Math.abs(this.vel) < 0.01; },
+      jump(x) { this.v = this.target = x; this.vel = 0; }
+    };
+  }
+
+  /* rAF 루프: dt는 초 단위, 최대 1/30초로 잘라 탭 전환 후 튐 방지 */
+  function loop(fn) {
+    let last = 0, id = 0, alive = true;
+    const tick = t => {
+      const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
+      last = t; if (alive) { fn(dt, t); id = requestAnimationFrame(tick); }
+    };
+    id = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(id); };
+  }
+
+  /* 포인터 속도 추적 (최근 100ms) → px/s */
+  function velocityTracker() {
+    let pts = [];
+    return {
+      add(x, y, t = performance.now()) { pts.push({ x, y, t }); pts = pts.filter(p => t - p.t < 100); },
+      get() {
+        if (pts.length < 2) return { vx: 0, vy: 0 };
+        const a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b.t - a.t) / 1000;
+        return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+      },
+      reset() { pts = []; }
+    };
+  }
+
+  /* 데모 블록 연결: [PC|모바일] 전환, 크기 관찰, 모드 이벤트 */
+  function mount(block, setup) {
+    const viewport = block.querySelector('.demo-viewport');
+    const stage = block.querySelector('.demo-stage');
+    const buttons = block.querySelectorAll('.seg button');
+    const howto = block.querySelectorAll('.demo-howto [data-for]');
+    const setMode = mode => {
+      viewport.dataset.mode = stage.dataset.mode = mode;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      howto.forEach(h => h.classList.toggle('is-active', h.dataset.for === mode));
+      stage.dispatchEvent(new CustomEvent('modechange', { detail: mode }));
+    };
+    buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    const api = setup(stage, { reduce: () => reduce.matches, mode: () => stage.dataset.mode });
+    new ResizeObserver(([e]) => api && api.resize && api.resize(e.contentRect.width, e.contentRect.height)).observe(stage);
+    setMode(coarse ? 'mobile' : 'pc');
+  }
+
+  return { spring, loop, velocityTracker, mount, reduce };
+})();
+
+const mod = (x, n) => ((x % n) + n) % n;
+const wrapD = (d, n) => d - n * Math.round(d / n);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EXPO = 'cubic-bezier(.16,1,.3,1)';
+const reduce = () => IDQ.reduce.matches;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const HAS_SWIPER = typeof Swiper === 'function';
+
+/* ── 공통 데이터 ── */
+const CARDS = [
+  ['Forest', '숲', '#2f6b4f', '#173a2b', '#f0d77a', '잎 사이로 빛이 떨어지는 오후'],
+  ['Ocean', '바다', '#2b6cb0', '#123b66', '#f4f1e6', '수평선 위로 뜬 낮달'],
+  ['Desert', '사막', '#e0a24a', '#9c5a24', '#fff3d6', '모래 언덕에 걸린 한낮의 해'],
+  ['Dusk', '노을', '#d9381e', '#5b1c2e', '#ffd2a1', '하루가 식어 가는 시간'],
+  ['Frost', '서리', '#a9c6d8', '#5e7f96', '#ffffff', '창에 맺힌 아침의 결정'],
+  ['Ember', '불씨', '#3a1d1a', '#140b0a', '#ff6a4d', '꺼지지 않은 작은 빛'],
+  ['Moss', '이끼', '#7d8f3c', '#3f4a1d', '#e9efc7', '비 온 뒤 돌담의 초록']
+];
+const cardHTML = (tag, cls, [en, ko, a, b, c], i, extra = '') =>
+  `<${tag} class="card ${cls}" style="--a:${a};--b:${b};--c:${c}"><div class="cf-art"></div><figcaption><small>${String(i + 1).padStart(2, '0')}</small><strong>${en}</strong></figcaption>${extra}</${tag}>`;
+const setCap = (stage, i) => {
+  stage.querySelector('.cf-cap b').textContent = `${CARDS[i][1]} · ${CARDS[i][0]}`;
+  stage.querySelector('.cf-cap span').textContent = CARDS[i][5];
+  stage.querySelector('.count').textContent = `${i + 1} / ${CARDS.length}`;
+};
+const cwFor = (w, h) => Math.min(w * (w < 520 ? 0.56 : 0.4), h * 0.46, 260);
+
+const ICONS = [
+  '<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="6"/><path d="M14 38h72M38 14v72"/></svg>',
+  '<svg viewBox="0 0 100 100"><path d="M20 80L62 38l12 12-42 42H20z"/><path d="M56 32l12-12 12 12-12 12"/></svg>',
+  '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><path d="M32 51l12 12 24-26"/></svg>',
+  '<svg viewBox="0 0 100 100"><path d="M50 12c18 12 24 32 20 52H30c-4-20 2-40 20-52z"/><path d="M30 64l-10 18h20M70 64l10 18H60"/><circle cx="50" cy="40" r="7"/></svg>'
+];
+const FACES = [
+  ['Plan', '계획', '무엇을 왜 만드는지 한 장에 적습니다.', '#e9b949', '#14171a'],
+  ['Make', '만들기', '작게 만들고 바로 손으로 만져 봅니다.', '#d9381e', '#ffffff'],
+  ['Check', '확인', 'PC와 모바일에서 직접 돌려 봅니다.', '#2f6b4f', '#f1f3ee'],
+  ['Ship', '출시', '내보내고, 다시 처음 면으로 돌아옵니다.', '#14171a', '#e9ece8']
+];
+const faceInner = ([en, ko, txt], i) => `<div><small>0${i + 1} · ${ko}</small><p>${txt}</p></div>${ICONS[i]}<strong>${en}</strong>`;
+const cubeSize = (stage, sw, sh) => {
+  const w = Math.min(sw * (sw < 520 ? 0.62 : 0.42), 300), h = Math.min(sh * 0.56, w * 1.2);
+  stage.style.setProperty('--w', w + 'px'); stage.style.setProperty('--h', h + 'px'); return w;
+};
+
+const HERO = [
+  ['Trail 01 · 6.2km', '새벽 능선', '해 뜨기 전 출발해 첫 햇살을 능선 위에서 맞는 코스입니다.', '#20294d', '#e9a68f', '#ffe3c2', '#5a5378', '#3a3558', '#1d1b33', 'rgba(255,214,196,.35)'],
+  ['Trail 02 · 4.8km', '구름 위 전망대', '구름이 계곡을 가득 채우는 가을 아침에만 열리는 코스입니다.', '#7fb3d9', '#e6f1f5', '#fffbe8', '#9fb4c4', '#5f7d8f', '#2e4552', 'rgba(255,255,255,.75)'],
+  ['Trail 03 · 7.5km', '단풍 계곡', '물소리를 따라 천천히 오르는 완만한 계곡길입니다.', '#f0b36a', '#f8dfb2', '#fff1cf', '#c4793e', '#8f3f23', '#4a1c12', 'rgba(255,220,170,.3)'],
+  ['Trail 04 · 5.1km', '눈 덮인 평원', '바람 소리만 남는 겨울 설원을 가로지르는 고요한 길입니다.', '#0f1a33', '#3c4f7a', '#eef2fb', '#6c7ea6', '#a7b6d4', '#e4ebf7', 'rgba(220,230,250,.25)']
+];
+const DEPTH = [0.85, 0.6, 0.38, 0.18];   // 층이 슬라이드에 반대로 붙는 정도 (클수록 먼 층)
+const ridge = (seed, base, amp, col, step = 80) => {
+  const r = rng(seed), pts = [];
+  for (let x = -100; x <= 1700; x += step) pts.push([x, base - amp * (0.35 + 0.65 * r()) * (0.6 + 0.4 * Math.sin(x / 260 + seed))]);
+  let d = `M${pts[0][0]} 900V${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [x, y] = pts[i]; d += `Q${px} ${py} ${(px + x) / 2} ${(py + y) / 2}`; }
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><path d="${d}L1700 900Z" fill="${col}"/></svg>`;
+};
+const heroSlide = (cls, [eye, title, body, s1, s2, sun, m1, m2, m3, mist], k) =>
+  `<div class="b-slide ${cls}">` +
+  `<div class="b-layer" style="background:linear-gradient(180deg,${s1},${s2})"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><circle cx="1050" cy="${k === 3 ? 230 : 360}" r="${k === 3 ? 60 : 110}" fill="${sun}"/></svg></div>` +
+  `<div class="b-layer">${ridge(k * 7 + 1, 560, 260, m1, 120)}</div>` +
+  `<div class="b-layer" style="background:linear-gradient(180deg,transparent 55%,${mist} 72%,transparent 90%)">${ridge(k * 7 + 3, 690, 210, m2)}</div>` +
+  `<div class="b-layer">${ridge(k * 7 + 5, 820, 160, m3, 60)}</div>` +
+  `<div class="h-shade"></div><div class="h-copy"><span class="h-eye">${eye}</span><h2 class="h-title">${title}</h2><p class="h-body">${body}</p></div></div>`;
+
+/* ── 공통 스와이프 컨트롤러 (커스텀): 진행값 p 하나를 드래그·휠·키·버튼이 함께 움직인다 ── */
+function swipe(stage, env, o) {
+  const n = o.count, max = o.maxStep ?? 1;
+  const p = IDQ.spring(0, o.spring || { k: 240, c: 30 });
+  const vt = IDQ.velocityTracker();
+  let drag = null, wheelSnap = 0, cur = -1, visible = true;
+  function go(i, vel = 0) {
+    p.target = i; p.vel = vel;
+    if (env.reduce()) { p.jump(i); stage.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 180, easing: EXPO }); }
+  }
+  const step = dir => go(Math.round(p.target) + dir);
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: p.v, start: Math.round(p.target), moved: false };
+    p.vel = 0; vt.reset(); vt.add(e.clientX, e.clientY); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 6) drag.moved = true;
+    let off = drag.p0 - dx / o.unit() - drag.start;
+    if (Math.abs(off) > max) off = Math.sign(off) * (max + (Math.abs(off) - max) * 0.3);   // 고무줄 저항
+    p.jump(drag.start + off); vt.add(e.clientX, e.clientY);
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) {
+      const off = e.type === 'pointerup' && o.onTap ? o.onTap(e, p.v) : null;
+      go(off != null ? Math.round(p.v + off) : d.start); return;
+    }
+    const vel = -vt.get().vx / o.unit();                 // 슬라이드/초
+    let t = Math.round(p.v + vel * 0.2);                 // 속도로 도착점 투영
+    if (t === d.start && Math.abs(vel) > 0.9) t = d.start + Math.sign(vel);
+    go(clamp(t, d.start - max, d.start + max), vel);     // 손을 뗀 속도를 그대로 넘김
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+  stage.addEventListener('wheel', e => {
+    if (env.mode() !== 'pc' || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); p.jump(p.v + e.deltaX / o.unit());
+    clearTimeout(wheelSnap); wheelSnap = setTimeout(() => go(Math.round(p.v)), 120);
+  }, { passive: false });
+  stage.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } });
+  stage.querySelectorAll('.nav-b').forEach(b => b.addEventListener('click', () => step(+b.dataset.dir)));
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+  IDQ.loop(dt => {
+    if (!drag) p.step(dt);
+    const i = mod(Math.round(p.v), n);
+    if (i !== cur) { cur = i; o.onIndex && o.onIndex(i); }
+    if (visible) o.render(p.v, !!drag, dt);
+  });
+  return { go, step, p, dragging: () => !!drag };
+}
+
+/* 자동 재생 (커스텀): rAF 경과시간, 정지 버튼·드래그·화면 밖에서 멈춤 */
+function autoplay(stage, env, { dur = 5600, next, held }) {
+  const btn = stage.querySelector('[data-play]');
+  let t = 0, paused = env.reduce(), vis = true;
+  const sync = () => { btn.dataset.paused = String(paused); btn.setAttribute('aria-label', paused ? '자동 재생 시작' : '자동 재생 정지'); };
+  btn.addEventListener('click', () => { paused = !paused; sync(); });
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(stage);
+  sync();
+  return { tick(dt) { if (!paused && vis && !held()) { t += dt * 1000; if (t >= dur) { t = 0; next(); } } return t / dur; }, reset() { t = 0; } };
+}
+
+/* Swiper가 안 불러와졌을 때 대체 안내 */
+function noSwiper(stage) {
+  stage.insertAdjacentHTML('beforeend', '<p style="position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--muted)">Swiper 스크립트를 불러오지 못했습니다.<br>네트워크 연결을 확인해 주세요.</p>');
+  return null;
+}
+/* Swiper 쪽 방향키: 문서 전체가 아니라 이 무대에 포커스가 있을 때만 */
+const swKeys = (stage, sw) => stage.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); sw.slideNext(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); sw.slidePrev(); }
+});
+const nav = stage => ({ prevEl: stage.querySelector('[data-dir="-1"]'), nextEl: stage.querySelector('[data-dir="1"]') });
+
+/* ═════════ 1. 커버플로우 ═════════ */
+function swiperCoverflow(stage, env) {
+  if (!HAS_SWIPER) return noSwiper(stage);
+  stage.querySelector('.swiper-wrapper').innerHTML = CARDS.map((c, i) => cardHTML('figure', 'swiper-slide', c, i)).join('');
+  const sw = new Swiper(stage.querySelector('.swiper'), {
+    effect: 'coverflow', loop: true, centeredSlides: true, slidesPerView: 'auto', grabCursor: true,
+    speed: env.reduce() ? 0 : 600, slideToClickedSlide: true, mousewheel: { forceToAxis: true },
+    coverflowEffect: { rotate: 52, stretch: '44%', depth: 150, modifier: 1, slideShadows: true },
+    navigation: nav(stage),
+    on: { realIndexChange: s => setCap(stage, s.realIndex) }
+  });
+  setCap(stage, 0); swKeys(stage, sw);
+  return { resize(w, h) { stage.style.setProperty('--cw', cwFor(w, h) + 'px'); sw.update(); } };
+}
+function customCoverflow(stage, env) {
+  const n = CARDS.length, track = stage.querySelector('.cf-track');
+  track.innerHTML = CARDS.map((c, i) => cardHTML('figure', '', c, i, '<i class="cf-shade"></i>')).join('');
+  const cards = [...track.children].map(el => ({ el, art: el.firstChild }));
+  let cw = 220;
+  swipe(stage, env, {
+    count: n, maxStep: 3, spring: { k: 200, c: 26 }, unit: () => cw * 0.56,
+    onTap(e, v) {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.card');
+      const k = cards.findIndex(c => c.el === el); return k < 0 ? null : wrapD(k - v, n);
+    },
+    onIndex: i => setCap(stage, i),
+    render(v) {
+      cards.forEach(({ el, art }, i) => {
+        const d = wrapD(i - v, n), a = Math.abs(d), dc = clamp(d, -1, 1), ac = Math.abs(dc);
+        const x = dc * cw * 0.56 + (d - dc) * cw * 0.3, z = -ac * cw * 0.55 - (a - ac) * cw * 0.22;
+        el.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${(-dc * 52).toFixed(2)}deg)`;
+        el.style.zIndex = String(100 - Math.round(a * 10));
+        el.style.opacity = clamp(3.2 - a, 0, 1).toFixed(3);
+        el.style.setProperty('--sh', Math.min(a * 0.32, 0.6).toFixed(3));
+        art.style.transform = `translate3d(${(dc * -9).toFixed(2)}%,0,0)`;
+      });
+    }
+  });
+  return { resize(w, h) { cw = cwFor(w, h); stage.style.setProperty('--cw', cw + 'px'); } };
+}
+
+/* ═════════ 2. 큐브 ═════════ */
+function swiperCube(stage, env) {
+  if (!HAS_SWIPER) return noSwiper(stage);
+  stage.querySelector('.swiper-wrapper').innerHTML = FACES.map((f, i) => `<div class="swiper-slide"><div class="cb-face" style="--bgc:${f[3]};--fgc:${f[4]}">${faceInner(f, i)}</div></div>`).join('');
+  const count = stage.querySelector('.count');
+  const sw = new Swiper(stage.querySelector('.swiper'), {
+    effect: 'cube', loop: true, grabCursor: true, speed: env.reduce() ? 0 : 700,
+    cubeEffect: { shadow: true, slideShadows: true, shadowOffset: 28, shadowScale: 0.92 },
+    mousewheel: { forceToAxis: true }, navigation: nav(stage),
+    on: { realIndexChange: s => { count.textContent = `${s.realIndex + 1} / 4`; } }
+  });
+  count.textContent = '1 / 4'; swKeys(stage, sw);
+  return { resize(w, h) { cubeSize(stage, w, h); sw.update(); } };
+}
+function customCube(stage, env) {
+  const n = 4, cube = stage.querySelector('.cb-cube'), floor = stage.querySelector('.cb-floor'), count = stage.querySelector('.count');
+  cube.innerHTML = FACES.map((f, i) => `<div class="cb-face" style="--bgc:${f[3]};--fgc:${f[4]}">${faceInner(f, i)}<i class="cb-shade"></i></div>`).join('');
+  const els = [...cube.children], zoom = IDQ.spring(1, { k: 300, c: 26 });
+  let w = 260;
+  swipe(stage, env, {
+    count: n, maxStep: 1, spring: { k: 180, c: 24 }, unit: () => w * 0.9,
+    onIndex: i => { count.textContent = `${i + 1} / 4`; },
+    render(v, dragging, dt) {
+      zoom.target = dragging ? 0.86 : 1; zoom.step(dt); if (env.reduce()) zoom.jump(1);
+      cube.style.transform = `translate3d(0,${(-(1 - zoom.v) * 120).toFixed(1)}px,${(-w / 2).toFixed(1)}px) scale(${zoom.v.toFixed(4)}) rotateY(${(-v * 90).toFixed(2)}deg)`;
+      floor.style.transform = `scale(${(zoom.v * (1 - Math.abs(Math.sin(v * Math.PI)) * 0.25)).toFixed(3)})`;
+      floor.style.opacity = (0.6 + zoom.v * 0.4).toFixed(3);
+      els.forEach((el, i) => {
+        el.style.transform = `rotateY(${i * 90}deg) translateZ(${(w / 2).toFixed(1)}px)`;
+        el.style.setProperty('--sh', Math.min(Math.abs(wrapD(i - v, n)) * 0.7, 0.8).toFixed(3));
+      });
+    }
+  });
+  return { resize(sw, sh) { w = cubeSize(stage, sw, sh); } };
+}
+
+/* ═════════ 3. 패럴랙스 메인 비주얼 ═════════ */
+function swiperHero(stage, env) {
+  if (!HAS_SWIPER) return noSwiper(stage);
+  stage.querySelector('.swiper-wrapper').innerHTML = HERO.map((d, k) => heroSlide('swiper-slide', d, k)).join('');
+  const layers = [...stage.querySelectorAll('.swiper-slide')].map(s => [...s.querySelectorAll('.b-layer')]);
+  const copies = [...stage.querySelectorAll('.swiper-slide .h-copy')];
+  copies.forEach(c => c.setAttribute('data-swiper-parallax-opacity', '0'));
+  const dots = stage.querySelector('.sw-dots'), btn = stage.querySelector('[data-play]');
+  const setPx = W => {                       // 층마다 이동량(px) — 커스텀과 같은 깊이 값
+    layers.forEach(L => L.forEach((l, k) => l.setAttribute('data-swiper-parallax', String(Math.round(W * DEPTH[k])))));
+    copies.forEach(c => c.setAttribute('data-swiper-parallax', String(Math.round(-W * 0.3))));
+  };
+  setPx(stage.clientWidth || 600);
+  const sw = new Swiper(stage.querySelector('.swiper'), {
+    loop: true, speed: env.reduce() ? 0 : 900, parallax: true, grabCursor: true, mousewheel: { forceToAxis: true },
+    autoplay: { delay: 5600, disableOnInteraction: false },
+    navigation: nav(stage),
+    pagination: { el: dots, clickable: true, bulletClass: 'b-dot', bulletActiveClass: 'is-active',
+      renderBullet: (i, cls) => `<button type="button" class="${cls}" aria-label="${i + 1}번째 장면"><b></b></button>` },
+    on: { autoplayTimeLeft(s, ms, pct) { dots.querySelectorAll('.b-dot').forEach(b => b.firstChild.style.setProperty('--f', b.classList.contains('is-active') ? (1 - pct).toFixed(3) : '0')); } }
+  });
+  const sync = () => { const paused = !sw.autoplay.running || sw.autoplay.paused; btn.dataset.paused = String(paused); btn.setAttribute('aria-label', paused ? '자동 재생 시작' : '자동 재생 정지'); };
+  btn.addEventListener('click', () => { sw.autoplay.running ? sw.autoplay.stop() : sw.autoplay.start(); sync(); });
+  if (env.reduce()) sw.autoplay.stop();
+  new IntersectionObserver(([e]) => { if (!btn.dataset.paused || btn.dataset.paused === 'true') return; e.isIntersecting ? sw.autoplay.resume() : sw.autoplay.pause(); }).observe(stage);
+  sync(); swKeys(stage, sw);
+  return { resize(w) { setPx(w); stage.style.setProperty('--xm', w <= 560 ? '6px' : '10px'); sw.update(); } };
+}
+function customHero(stage, env) {
+  const n = HERO.length, track = stage.querySelector('.b-track');
+  track.innerHTML = HERO.map((d, k) => heroSlide('', d, k)).join('');
+  stage.querySelector('.b-dl').outerHTML = HERO.map((d, i) => `<button class="b-dot" type="button" aria-label="${i + 1}번째 장면"><b></b></button>`).join('');
+  const dots = [...stage.querySelectorAll('.b-dot')];
+  const slides = [...track.children].map(el => ({ el, L: [...el.querySelectorAll('.b-layer')], copy: el.querySelector('.h-copy') }));
+  let W = 600, cur = 0, frac = 0, ap = null;
+  const ctl = swipe(stage, env, {
+    count: n, maxStep: 1, spring: { k: 200, c: 27 }, unit: () => W,
+    onIndex(i) { cur = i; ap && ap.reset(); dots.forEach((b, j) => b.setAttribute('aria-current', String(i === j))); },
+    render(v) {
+      slides.forEach(({ el, L, copy }, i) => {
+        const d = wrapD(i - v, n), a = Math.abs(d);
+        el.style.visibility = a > 1.02 ? 'hidden' : 'visible';
+        if (a > 1.02) return;
+        el.style.transform = `translate3d(${(d * W).toFixed(1)}px,0,0)`;
+        L.forEach((l, k) => l.style.transform = `translate3d(${(-d * W * DEPTH[k]).toFixed(1)}px,0,0)`);
+        copy.style.transform = `translate3d(${(d * W * 0.3).toFixed(1)}px,0,0)`;
+        copy.style.opacity = Math.max(0, 1 - a * 1.8).toFixed(3);
+      });
+      dots.forEach((b, i) => {
+        const a = Math.max(0, 1 - Math.abs(wrapD(i - v, n)));
+        b.firstChild.style.setProperty('--x', `calc(var(--xm,10px) * ${(1 - a).toFixed(3)})`);
+        b.firstChild.style.setProperty('--f', (i === cur ? frac * a : 0).toFixed(3));
+      });
+    }
+  });
+  ap = autoplay(stage, env, { next: () => ctl.step(1), held: ctl.dragging });
+  IDQ.loop(dt => { frac = ap.tick(dt); });
+  dots.forEach((b, i) => b.addEventListener('click', () => { const t = Math.round(ctl.p.target); ctl.go(t + Math.round(wrapD(i - t, n))); }));
+  return { resize(w) { W = w; stage.style.setProperty('--xm', w <= 560 ? '6px' : '10px'); } };
+}
+
+/* ── 비교 블록 연결: [PC|모바일]을 두 무대에 함께 적용 ── */
+function mountPair(block, setups) {
+  const vps = [...block.querySelectorAll('.demo-viewport')], stages = [...block.querySelectorAll('.demo-stage')];
+  const btns = block.querySelectorAll('.seg button');
+  stages.forEach(s => s.dataset.mode = 'pc');
+  const apis = stages.map((s, i) => setups[i](s, { reduce, mode: () => s.dataset.mode }));
+  stages.forEach((s, i) => new ResizeObserver(([e]) => apis[i] && apis[i].resize && apis[i].resize(e.contentRect.width, e.contentRect.height)).observe(s));
+  const setMode = m => {
+    vps.forEach(v => v.dataset.mode = m);
+    stages.forEach(s => { s.dataset.mode = m; s.dispatchEvent(new CustomEvent('modechange', { detail: m })); });
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  };
+  btns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  setMode(matchMedia('(pointer: coarse)').matches ? 'mobile' : 'pc');
+}
+mountPair(document.querySelector('[data-pair="coverflow"]'), [swiperCoverflow, customCoverflow]);
+mountPair(document.querySelector('[data-pair="cube"]'), [swiperCube, customCube]);
+mountPair(document.querySelector('[data-pair="hero"]'), [swiperHero, customHero]);
+}
+</script>
+</body>
+</html>
