@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>메인 비주얼 슬라이드</title>
+<meta name="claude:search" content="메인 비주얼(히어로) 슬라이드 인터랙션 샘플 3종. 클립 와이프 전환과 프로그레스 바·페이지 번호, 다층 패럴랙스와 진행률이 차는 알약형 dots, 크로스페이드 줌과 타이틀 목록·원형 진행 링을 각각 조합했습니다. 배경, 타이틀, 본문, 좌우 버튼, 자동 재생·정지를 갖추고 PC·모바일 보기로 바꿔 스와이프해 볼 수 있습니다. 히어로 배너, 키비주얼, 메인 캐러셀 레퍼런스.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/*
+  VOICE  실무 레퍼런스 — 설명은 짧게, 메인 비주얼이 주인공
+  IDEA   실제 사이트 첫 화면을 잘라 붙인 견본: 배경·타이틀·본문·컨트롤 한 벌씩
+  PICTURE 코드로 그린 배경(아치 건축, 능선 풍경, 오로라 메시)
+  COLOUR 바탕은 회녹색+잉크, 무대 안은 장면마다 고유 팔레트
+  TYPE   Space Grotesk(숫자·라틴) + IBM Plex Sans KR
+*/
+:root{
+  --bg:#e9ece8; --surface:#f6f7f4; --ink:#14171a; --muted:#59616b; --line:#cfd4cd;
+  --accent:#d9381e; --accent-soft:#f6d9d1; --stage:#1a1d1b;
+  --ease-out-expo:cubic-bezier(.16,1,.3,1);
+  --ease-spring:linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077 22.4%, 1.121 25.4%, 1.129, 1.117 31.6%, 1.061 37.9%, 1.016 43.9%, .996 49.2%, .989 54.5%, .999 67.3%, 1.001 79.4%, 1);
+  --dur-micro:180ms; --dur-ui:360ms;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-display:"Space Grotesk",var(--f-body);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit;min-width:0}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.page{max-width:1080px;margin:0 auto;padding:40px 16px 80px;display:grid;gap:56px}
+.intro h1{margin:0;font:700 clamp(32px,6vw,52px)/1.05 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.intro p{margin:12px 0 0;color:var(--muted);max-width:64ch}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+@media (hover:hover){.toc a:hover{border-color:var(--ink)}}
+
+/* ── 데모 블록 (틀) ── */
+.demo-block{display:grid;gap:14px}
+.demo-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.demo-head h3{margin:0;font:600 clamp(22px,3.4vw,28px)/1.2 var(--f-display);letter-spacing:-.02em}
+.demo-head p{margin:4px 0 0;color:var(--muted);font-size:15px;max-width:62ch}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.seg button{font:600 13px/1 var(--f-body);color:var(--muted);background:none;border:0;border-radius:999px;padding:10px 16px;min-height:40px;cursor:pointer;transition:color var(--dur-micro),background-color var(--dur-micro)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.demo-viewport{margin:0 auto;width:100%;border-radius:16px;overflow:hidden;background:var(--stage);border:1px solid var(--line);
+  transition:width var(--dur-ui) var(--ease-out-expo),border-radius var(--dur-ui) var(--ease-out-expo)}
+.demo-viewport[data-mode="mobile"]{width:min(390px,100%);border-radius:34px;border:8px solid var(--ink)}
+.demo-stage{position:relative;height:clamp(420px,58vw,600px);container-type:inline-size;overflow:hidden;outline-offset:-4px;background:var(--stage)}
+.demo-viewport[data-mode="mobile"] .demo-stage{height:min(680px,78dvh)}
+.demo-howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.demo-howto div{background:var(--surface);padding:10px 14px}
+.demo-howto b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.demo-howto [data-for].is-active{box-shadow:inset 3px 0 var(--accent)}
+.demo-tech{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.demo-tech li{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accent-soft)}
+@media (max-width:560px){.demo-howto{grid-template-columns:1fr}}
+
+/* ── 히어로 공통 ── */
+.hero{color:#fff;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.hero:active{cursor:grabbing}
+.h-slide{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.h-bg{position:absolute;inset:0;will-change:transform}
+.h-bg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.h-shade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(8,9,10,.55),rgba(8,9,10,.1) 62%,transparent),linear-gradient(0deg,rgba(8,9,10,.6),transparent 45%)}
+.h-copy{position:absolute;left:clamp(20px,6cqi,64px);right:clamp(20px,6cqi,64px);bottom:clamp(104px,15cqi,136px);max-width:600px}
+.h-eye{display:block;font:600 13px/1.2 var(--f-display);letter-spacing:.02em;opacity:.85;margin-bottom:12px}
+.h-title{margin:0;font:700 clamp(34px,7.2cqi,68px)/1.06 var(--f-body);letter-spacing:-.035em;word-break:keep-all}
+.ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.ln>span{display:block;will-change:transform}
+.h-body{margin:14px 0 0;font-size:clamp(15px,2cqi,17px);line-height:1.6;max-width:44ch;opacity:.9;word-break:keep-all}
+.h-cta{margin-top:20px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#fff;color:#111;font:600 14px/1 var(--f-body);cursor:pointer;
+  transition:transform var(--dur-micro) var(--ease-out-expo)}
+.h-cta:active{transform:scale(.96)}
+.ib{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,14,.25);color:#fff;display:grid;place-items:center;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform var(--dur-micro) var(--ease-out-expo),background-color var(--dur-micro)}
+@media (hover:hover){.ib:hover{background:rgba(255,255,255,.18)}}
+.ib:active{transform:scale(.92)}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib .i-play{display:none;fill:currentColor;stroke:none}
+.ib[data-paused="true"] .i-play{display:block}.ib[data-paused="true"] .i-pause{display:none}
+
+/* ── A. 클립 와이프 ── */
+.a-ctrl{position:absolute;left:clamp(20px,6cqi,64px);right:clamp(20px,6cqi,64px);bottom:clamp(24px,4cqi,40px);display:flex;align-items:center;gap:14px;z-index:50}
+.a-page{display:flex;align-items:baseline;gap:6px;font:700 15px/1 var(--f-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.a-num{display:inline-block;overflow:hidden;height:1.1em;line-height:1.1}
+.a-num{position:relative}.a-num span{display:block}.a-num span+span{position:absolute;left:0;top:0}
+.a-page em{font-style:normal;font-weight:500;opacity:.6}
+.a-bar{flex:1;max-width:280px;height:2px;background:rgba(255,255,255,.28);border-radius:1px;overflow:hidden}
+.a-bar i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.a-btns{display:flex;gap:8px;margin-left:auto}
+
+/* ── B. 패럴랙스 + 알약 dots ── */
+.b-layer{position:absolute;top:0;bottom:0;left:-20%;width:140%;will-change:transform}
+.b-layer svg{width:100%;height:100%;display:block}
+.b-slide{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.b-slide .h-copy{will-change:transform,opacity;left:clamp(76px,9cqi,112px)}
+.b-dots{position:absolute;left:0;right:0;bottom:clamp(20px,4cqi,36px);display:flex;justify-content:center;align-items:center;gap:2px;z-index:50;pointer-events:none}
+.b-dots>*{pointer-events:auto}
+.b-dot{width:34px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.b-dot b{display:block;width:28px;height:8px;border-radius:4px;background:rgba(255,255,255,.45);overflow:hidden;
+  clip-path:inset(0 var(--x,10px) 0 var(--x,10px) round 4px)}
+.b-dot b::after{content:"";display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--f,0))}
+.b-dots .ib{margin-left:10px;width:36px;height:36px}
+.b-arrow{position:absolute;top:50%;translate:0 -50%;z-index:50}
+.b-arrow[data-dir="-1"]{left:clamp(10px,2.4cqi,24px)}.b-arrow[data-dir="1"]{right:clamp(10px,2.4cqi,24px)}
+@container (max-width:560px){
+  .b-arrow{top:auto;bottom:clamp(20px,4cqi,36px);translate:none}
+  .b-slide .h-copy{left:20px}
+  .b-dot{width:22px}.b-dot b{width:20px;--x:6px}
+}
+
+/* ── C. 크로스페이드 줌 + 목록 + 진행 링 ── */
+.c-blob{position:absolute;width:80cqi;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.9}
+@media (prefers-reduced-motion:no-preference){.c-blob{animation:drift 16s cubic-bezier(.37,0,.63,1) infinite alternate}}
+.c-blob:nth-child(2){animation-duration:21s;animation-delay:-6s}.c-blob:nth-child(3){animation-duration:26s;animation-delay:-11s}
+.c-num{position:absolute;right:16cqi;top:50%;translate:0 -50%;font:700 52cqi/.8 var(--f-display);letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.28);pointer-events:none}
+.c-grain{position:absolute;inset:0;z-index:5;opacity:.18;mix-blend-mode:overlay;pointer-events:none}
+.c-grain svg{width:100%;height:100%;display:block}
+.ch{display:inline-block;will-change:transform,opacity}
+.c-list{position:absolute;right:clamp(20px,4cqi,48px);top:50%;translate:0 -50%;z-index:50;margin:0;padding:0 0 0 16px;list-style:none;display:grid;border-left:1px solid rgba(255,255,255,.22)}
+.c-list button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:0 4px;border:0;background:none;color:#fff;opacity:.5;font:600 14px/1.2 var(--f-body);text-align:left;cursor:pointer;
+  transition:opacity var(--dur-micro) var(--ease-out-expo)}
+.c-list button small{font:500 12px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.c-list button[aria-current="true"]{opacity:1}
+@media (hover:hover){.c-list button:hover{opacity:.85}}
+.c-ind{position:absolute;left:-2px;top:0;width:3px;height:44px;border-radius:2px;background:#fff;will-change:transform}
+.c-ctrl{position:absolute;left:clamp(20px,6cqi,64px);bottom:clamp(24px,4cqi,40px);display:flex;align-items:center;gap:8px;z-index:50}
+.c-ring{position:relative;width:52px;height:52px;display:grid;place-items:center}
+.c-ring svg.r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;pointer-events:none}
+.c-ring .ib{width:40px;height:40px}
+.c-frac{display:none;font:700 15px/1 var(--f-display);font-variant-numeric:tabular-nums;margin-left:6px;white-space:nowrap}
+.c-frac em{font-style:normal;opacity:.6;font-weight:500}
+@keyframes drift{to{transform:translate3d(12cqi,-8cqi,0) scale(1.15)}}
+@container (max-width:640px){.c-list{display:none}.c-frac{display:block}.c-num{font-size:70cqi;top:30%;right:-4cqi}}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="intro">
+  <h1>메인 비주얼 슬라이드 3종</h1>
+  <p>배경, 타이틀, 본문, 컨트롤을 한 벌씩 갖춘 첫 화면 견본입니다. 세 가지 모두 다음 장으로 넘어가는 방식과 컨트롤 조합이 다르고, 자동 재생은 정지 버튼으로 멈출 수 있습니다. 문구와 장면은 예시입니다.</p>
+  <ul class="toc">
+    <li><a href="#wipe">A. 클립 와이프 + 프로그레스 바</a></li>
+    <li><a href="#parallax">B. 패럴랙스 + 알약 dots</a></li>
+    <li><a href="#fade">C. 페이드 줌 + 목록·진행 링</a></li>
+  </ul>
+</header>
+
+<!-- A -->
+<section class="demo-block" id="wipe" data-demo="wipe">
+  <div class="demo-head">
+    <div>
+      <h3>A. 클립 와이프 + 프로그레스 바</h3>
+      <p>다음 장면이 커튼처럼 옆에서 밀려 들어오고, 타이틀이 줄 단위로 올라옵니다. 끌면 손가락 위치만큼 열리다가 놓는 속도에 따라 마저 열리거나 닫힙니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage hero" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="클립 와이프 메인 비주얼. 좌우로 끌거나 방향키로 넘깁니다.">
+      <div class="a-slides"></div>
+      <div class="a-ctrl">
+        <div class="a-page"><span class="a-num"><span>01</span></span><em>/ 04</em></div>
+        <div class="a-bar" aria-hidden="true"><i></i></div>
+        <div class="a-btns">
+          <button class="ib" type="button" data-dir="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="ib" type="button" data-dir="1" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="ib" type="button" data-play aria-label="자동 재생 정지"><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        </div>
+      </div>
+      <span class="sr" aria-live="polite" hidden></span>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>좌우 버튼이나 방향키로 넘깁니다. 화면을 끌면 와이프를 손으로 조절할 수 있습니다. 바가 끝까지 차면 다음 장면으로 넘어갑니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프하면 손가락 위치까지 장면이 열립니다. 반 넘게 끌거나 빠르게 튕기면 넘어가고, 아니면 다시 닫힙니다.</div>
+  </div>
+  <ul class="demo-tech"><li>clip-path 와이프 + 스프링 진행값</li><li>드래그로 스크럽 · 속도 이어받기</li><li>줄 마스크 타이틀 (WAAPI 스태거)</li><li>rAF 기반 자동 재생 바</li></ul>
+</section>
+
+<!-- B -->
+<section class="demo-block" id="parallax" data-demo="parallax">
+  <div class="demo-head">
+    <div>
+      <h3>B. 패럴랙스 + 알약 dots</h3>
+      <p>하늘·먼 산·가까운 산·글자가 서로 다른 속도로 지나갑니다. 현재 점은 알약 모양으로 늘어나 남은 시간을 채우고, 넘길 때 점이 손가락 위치에 맞춰 이어서 변합니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage hero" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="패럴랙스 메인 비주얼. 좌우로 끌거나 방향키로 넘깁니다.">
+      <div class="b-track"></div>
+      <button class="ib b-arrow nav-b" type="button" data-dir="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib b-arrow nav-b" type="button" data-dir="1" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="b-dots"><span class="b-dl" style="display:contents"></span>
+        <button class="ib" type="button" data-play aria-label="자동 재생 정지"><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+      </div>
+      <span class="count" aria-live="polite" hidden></span>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>양옆 화살표, 방향키, 트랙패드 가로 스크롤로 넘깁니다. 점을 누르면 그 장면으로 바로 갑니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프합니다. 화살표는 아래 양쪽 끝으로 내려가 엄지가 닿는 자리에 있습니다.</div>
+  </div>
+  <ul class="demo-tech"><li>다층 패럴랙스 (transform만)</li><li>clip-path 알약 dots + 진행 채움</li><li>속도 투영 스냅 스프링</li><li>컨테이너 쿼리 배치 전환</li></ul>
+</section>
+
+<!-- C -->
+<section class="demo-block" id="fade" data-demo="fade">
+  <div class="demo-head">
+    <div>
+      <h3>C. 페이드 줌 + 목록·진행 링</h3>
+      <p>장면이 겹쳐 나타나며 살짝 확대된 배경이 제자리로 내려앉고, 타이틀은 글자 단위로 떠오릅니다. 오른쪽 목록과 재생 버튼 둘레 링이 진행 상황을 보여 줍니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage hero" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="페이드 줌 메인 비주얼. 좌우로 끌거나 방향키로 넘깁니다.">
+      <div class="c-slides"></div>
+      <div class="c-grain" aria-hidden="true"><svg><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg></div>
+      <ol class="c-list"><i class="c-ind"></i></ol>
+      <div class="c-ctrl">
+        <button class="ib" type="button" data-dir="-1" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="c-ring">
+          <svg class="r" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" stroke="rgba(255,255,255,.25)" stroke-width="2"/><circle class="c-arc" cx="26" cy="26" r="24" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+          <button class="ib" type="button" data-play aria-label="자동 재생 정지"><svg class="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        </div>
+        <button class="ib" type="button" data-dir="1" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <span class="c-frac"><b>01</b> <em>/ 04</em></span>
+      </div>
+      <span class="sr" aria-live="polite" hidden></span>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>오른쪽 목록에서 장면을 고르거나 좌우 버튼·방향키로 넘깁니다. 링이 한 바퀴 돌면 다음 장면으로 넘어갑니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>목록 대신 "01 / 04" 번호가 나오고, 좌우 스와이프로 넘깁니다. 끄는 동안 배경과 글자가 손을 살짝 따라옵니다.</div>
+  </div>
+  <ul class="demo-tech"><li>WAAPI 크로스페이드 + 스케일</li><li>Intl.Segmenter 글자 분해 (한글 안전)</li><li>SVG 진행 링 (stroke-dashoffset)</li><li>스프링 목록 인디케이터</li></ul>
+</section>
+
+</main>
+
+<script>
+{
+/* ── 틀 공통 유틸 (수정하지 말고 재사용) ── */
+const IDQ = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  /* 스프링: 속도를 상태로 들고 다녀 도중에 목표가 바뀌어도 끊기지 않는다 */
+  function spring(value = 0, { k = 380, c = 32 } = {}) {
+    return {
+      v: value, vel: 0, target: value, k, c,
+      step(dt) {
+        const a = -this.k * (this.v - this.target) - this.c * this.vel;
+        this.vel += a * dt; this.v += this.vel * dt;
+        return this;
+      },
+      settled() { return Math.abs(this.v - this.target) < 0.01 && Math.abs(this.vel) < 0.01; },
+      jump(x) { this.v = this.target = x; this.vel = 0; }
+    };
+  }
+
+  /* rAF 루프: dt는 초 단위, 최대 1/30초로 잘라 탭 전환 후 튐 방지 */
+  function loop(fn) {
+    let last = 0, id = 0, alive = true;
+    const tick = t => {
+      const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
+      last = t; if (alive) { fn(dt, t); id = requestAnimationFrame(tick); }
+    };
+    id = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(id); };
+  }
+
+  /* 포인터 속도 추적 (최근 100ms) → px/s */
+  function velocityTracker() {
+    let pts = [];
+    return {
+      add(x, y, t = performance.now()) { pts.push({ x, y, t }); pts = pts.filter(p => t - p.t < 100); },
+      get() {
+        if (pts.length < 2) return { vx: 0, vy: 0 };
+        const a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b.t - a.t) / 1000;
+        return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+      },
+      reset() { pts = []; }
+    };
+  }
+
+  /* 데모 블록 연결: [PC|모바일] 전환, 크기 관찰, 모드 이벤트 */
+  function mount(block, setup) {
+    const viewport = block.querySelector('.demo-viewport');
+    const stage = block.querySelector('.demo-stage');
+    const buttons = block.querySelectorAll('.seg button');
+    const howto = block.querySelectorAll('.demo-howto [data-for]');
+    const setMode = mode => {
+      viewport.dataset.mode = stage.dataset.mode = mode;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      howto.forEach(h => h.classList.toggle('is-active', h.dataset.for === mode));
+      stage.dispatchEvent(new CustomEvent('modechange', { detail: mode }));
+    };
+    buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    const api = setup(stage, { reduce: () => reduce.matches, mode: () => stage.dataset.mode });
+    new ResizeObserver(([e]) => api && api.resize && api.resize(e.contentRect.width, e.contentRect.height)).observe(stage);
+    setMode(coarse ? 'mobile' : 'pc');
+  }
+
+  return { spring, loop, velocityTracker, mount, reduce };
+})();
+
+const mod = (x, n) => ((x % n) + n) % n;
+const wrapD = (d, n) => d - n * Math.round(d / n);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EXPO = 'cubic-bezier(.16,1,.3,1)';
+const pad = i => String(i + 1).padStart(2, '0');
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ── 자동 재생: rAF 경과시간, 정지 버튼·드래그·화면 밖에서 멈춤. 동작 줄이기면 처음부터 정지 ── */
+function autoplay(stage, env, { dur = 5600, next, held }) {
+  const btn = stage.querySelector('[data-play]');
+  let t = 0, paused = env.reduce(), vis = true;
+  const sync = () => { btn.dataset.paused = String(paused); btn.setAttribute('aria-label', paused ? '자동 재생 시작' : '자동 재생 정지'); };
+  btn.addEventListener('click', () => { paused = !paused; sync(); });
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(stage);
+  sync();
+  return {
+    tick(dt) { if (!paused && vis && !held()) { t += dt * 1000; if (t >= dur) { t = 0; next(); } } return t / dur; },
+    reset() { t = 0; }
+  };
+}
+
+/* 줄 마스크 / 글자 등장 */
+function rise(spans, delay = 120) {
+  spans.forEach((s, i) => {
+    s.style.transform = 'none';
+    s.animate(env_reduce() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(108%)' }, { transform: 'none' }],
+      { duration: env_reduce() ? 200 : 820, delay: delay + i * 40, easing: EXPO, fill: 'backwards' });
+  });
+}
+function fadeUp(els, delay = 300) {
+  els.forEach((s, i) => s.animate(env_reduce() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: env_reduce() ? 200 : 640, delay: delay + i * 40, easing: EXPO, fill: 'backwards' }));
+}
+const env_reduce = () => IDQ.reduce.matches;
+const copyHTML = (eye, lines, body, cta) =>
+  `<div class="h-copy"><span class="h-eye fx">${eye}</span><h2 class="h-title">${lines.map(l => `<span class="ln"><span>${l}</span></span>`).join('')}</h2>` +
+  `<p class="h-body fx">${body}</p>${cta ? `<button class="h-cta fx" type="button">${cta}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ''}</div>`;
+
+/* ═════════ A. 클립 와이프 + 프로그레스 바 (대표) ═════════ */
+IDQ.mount(document.querySelector('[data-demo="wipe"]'), (stage, env) => {
+  const data = [ // 눈썹, 타이틀 줄, 본문, 하늘 위·아래, 해, 벽, 바닥, 아치 시작 x, 아치 수
+    ['Residential · 2026', ['빛이 머무는', '남향의 집'], '남쪽 벽에 아치 다섯 개를 내어 하루 종일 바닥에 빛이 흐르도록 설계한 주택입니다.', '#f3c9a0', '#f7e6cf', '#fff4dc', '#c98a5e', '#8e5a3c', 560, 5],
+    ['Public · 2025', ['그늘이 만든', '작은 광장'], '긴 회랑의 아치가 한여름 오후에도 걷기 좋은 그늘을 만듭니다.', '#8ec5e6', '#d9eef7', '#ffffff', '#e8e2d6', '#b3a894', 420, 6],
+    ['Cultural · 2025', ['벽돌 사이로', '책을 읽는 자리'], '붉은 벽돌 아치마다 창가 자리를 하나씩 들인 동네 도서관입니다.', '#3a2b4a', '#c2667a', '#ffcf8a', '#8f3b2e', '#4d1f1a', 620, 4],
+    ['Hospitality · 2024', ['수평선 높이의', '창 스물네 개'], '모든 객실의 창이 바다 수평선 높이에 맞춰져 있는 해안 호텔입니다.', '#16324f', '#4f88b0', '#e6f1f7', '#e9eef0', '#9fb3bd', 500, 5]
+  ];
+  const n = data.length;
+  const scene = (d, k) => {
+    const [, , , s1, s2, sun, wall, floor, x0, cnt] = d;
+    const aw = (1600 - x0 - 60) / cnt, w = aw * 0.62, top = 330;
+    let holes = '', lights = '';
+    for (let i = 0; i < cnt; i++) {
+      const x = x0 + 30 + i * aw + (aw - w) / 2, r = w / 2;
+      holes += `M${x} 780V${top + r}A${r} ${r} 0 0 1 ${x + w} ${top + r}V780Z`;
+      lights += `<path d="M${x} 780H${x + w}L${x + w - 160} 900H${x - 160}Z" fill="${sun}" opacity=".35"/>`;
+    }
+    return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="as${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient>` +
+      `<linearGradient id="aw${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${wall}"/><stop offset="1" stop-color="${floor}"/></linearGradient></defs>` +
+      `<rect width="1600" height="900" fill="url(#as${k})"/><circle cx="${x0 + 520}" cy="330" r="130" fill="${sun}"/>` +
+      `<rect y="780" width="1600" height="120" fill="${floor}"/>${lights}` +
+      `<path fill-rule="evenodd" fill="url(#aw${k})" d="M${x0} 240H1600V780H${x0}Z${holes}"/><rect x="${x0}" y="228" width="${1600 - x0}" height="14" fill="${floor}" opacity=".6"/></svg>`;
+  };
+  const box = stage.querySelector('.a-slides');
+  box.innerHTML = data.map((d, k) => `<div class="h-slide" aria-hidden="true"><div class="h-bg">${scene(d, k)}</div><div class="h-shade"></div>${copyHTML(d[0], d[1], d[2], '프로젝트 보기')}</div>`).join('');
+  const S = [...box.children].map(el => ({ el, bg: el.querySelector('.h-bg'), lines: [...el.querySelectorAll('.ln>span')], fx: [...el.querySelectorAll('.fx')],
+    r: IDQ.spring(0, { k: 150, c: 25 }), dir: 1 }));
+  const numBox = stage.querySelector('.a-num'), bar = stage.querySelector('.a-bar i'), live = stage.querySelector('.sr');
+  let cur = 0, top = 0, under = -1, z = 1, W = 900, drag = null;
+  const vt = IDQ.velocityTracker();
+
+  function bring(i, dir) {                      // 장면 i를 맨 위로 올려 닫힌 상태에서 시작
+    const s = S[i]; under = top; top = i; s.dir = dir; s.r.jump(0);
+    s.el.style.zIndex = String(++z); s.el.style.visibility = 'visible';
+    s.lines.forEach(l => { l.getAnimations().forEach(a => a.cancel()); l.style.transform = 'translateY(108%)'; });
+    s.fx.forEach(f => f.style.opacity = '0');
+  }
+  function commit(i) {
+    cur = i; ap.reset();
+    const s = S[i];
+    s.fx.forEach(f => f.style.opacity = '');
+    rise(s.lines, 140); fadeUp(s.fx, 320);
+    [...numBox.children].slice(0, -1).forEach(x => x.remove());        // 이전 전환 중 남은 숫자 정리
+    const old = numBox.firstElementChild, nu = document.createElement('span'), d = s.dir > 0 ? 1 : -1;
+    nu.textContent = pad(i); numBox.append(nu);
+    if (env.reduce()) old.remove();
+    else {
+      old.animate([{ transform: 'none' }, { transform: `translateY(${-100 * d}%)` }], { duration: 480, easing: EXPO, fill: 'forwards' }).onfinish = () => old.remove();
+      nu.animate([{ transform: `translateY(${100 * d}%)` }, { transform: 'none' }], { duration: 480, easing: EXPO });
+    }
+    live.textContent = `${i + 1}번째 장면`;
+  }
+  function go(i, dir) {
+    i = mod(i, n);
+    if (i === top) { S[i].r.target = 1; if (cur !== i) commit(i); return; }
+    bring(i, dir); S[i].r.target = 1;
+    if (env.reduce()) S[i].r.jump(1);
+    commit(i);
+  }
+  const ap = autoplay(stage, env, { next: () => go(cur + 1, 1), held: () => !!drag });
+
+  stage.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => go(cur + +b.dataset.dir, +b.dataset.dir)));
+  stage.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; go(cur + d, d); } });
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dir: 0 };
+    vt.reset(); vt.add(e.clientX, e.clientY); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0; vt.add(e.clientX, e.clientY);
+    if (!drag.dir) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y0)) return;
+      drag.dir = dx < 0 ? 1 : -1; bring(mod(cur + drag.dir, n), drag.dir);
+    }
+    S[top].r.jump(clamp(-drag.dir * dx / W, 0, 1));
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null; if (!d.dir) return;
+    const s = S[top], vel = -d.dir * vt.get().vx / W;          // 열림/초
+    if (s.r.v > 0.4 || vel > 0.7) { s.r.target = 1; s.r.vel = Math.max(vel, 0); commit(top); }
+    else { s.r.target = 0; s.r.vel = Math.min(vel, 0); }
+    if (env.reduce()) s.r.jump(s.r.target);
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  S[0].el.style.visibility = 'visible'; S[0].r.jump(1); commit(0);
+  IDQ.loop(dt => {
+    bar.style.transform = `scaleX(${ap.tick(dt).toFixed(4)})`;
+    S.forEach((s, i) => {
+      if (s.el.style.visibility !== 'visible') return;
+      if (!(drag && i === top)) s.r.step(dt);
+      const r = clamp(s.r.v, 0, 1), cut = ((1 - r) * 100).toFixed(2);
+      s.el.style.clipPath = i === top && r < 1 ? (s.dir > 0 ? `inset(0 0 0 ${cut}%)` : `inset(0 ${cut}% 0 0)`) : 'none';
+      s.bg.style.transform = i === top ? `translate3d(${(s.dir * (1 - r) * W * 0.3).toFixed(1)}px,0,0) scale(1.04)`
+        : i === under ? `translate3d(${(-S[top].dir * clamp(S[top].r.v, 0, 1) * W * 0.12).toFixed(1)}px,0,0) scale(1.04)` : 'scale(1.04)';
+    });
+    const t = S[top];
+    if (!drag && t.r.settled()) {
+      if (t.r.target === 1) S.forEach((s, i) => { if (i !== top && s.el.style.visibility === 'visible') { s.el.style.visibility = 'hidden'; s.el.style.clipPath = 'none'; } });
+      else if (top !== cur) { t.el.style.visibility = 'hidden'; top = cur; under = -1; }
+    }
+  });
+  return { resize(w) { W = w; } };
+});
+
+/* ── 공통 스와이프 컨트롤러 (B에서 사용): 진행값 하나를 드래그·휠·키·버튼이 함께 움직인다 ── */
+function swipe(stage, env, o) {
+  const n = o.count, max = o.maxStep ?? 1;
+  const p = IDQ.spring(0, o.spring || { k: 240, c: 30 });
+  const vt = IDQ.velocityTracker();
+  let drag = null, wheelSnap = 0, cur = -1, visible = true;
+  function go(i, vel = 0) {
+    p.target = i; p.vel = vel;
+    if (env.reduce()) { p.jump(i); stage.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 180, easing: EXPO }); }
+  }
+  const step = dir => go(Math.round(p.target) + dir);
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: p.v, start: Math.round(p.target), moved: false };
+    p.vel = 0; vt.reset(); vt.add(e.clientX, e.clientY); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 6) drag.moved = true;
+    let off = drag.p0 - dx / o.unit() - drag.start;
+    if (Math.abs(off) > max) off = Math.sign(off) * (max + (Math.abs(off) - max) * 0.3);
+    p.jump(drag.start + off); vt.add(e.clientX, e.clientY);
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) { go(d.start); return; }
+    const vel = -vt.get().vx / o.unit();
+    let t = Math.round(p.v + vel * 0.2);
+    if (t === d.start && Math.abs(vel) > 0.9) t = d.start + Math.sign(vel);
+    go(clamp(t, d.start - max, d.start + max), vel);
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+  stage.addEventListener('wheel', e => {
+    if (env.mode() !== 'pc' || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); p.jump(p.v + e.deltaX / o.unit());
+    clearTimeout(wheelSnap); wheelSnap = setTimeout(() => go(Math.round(p.v)), 120);
+  }, { passive: false });
+  stage.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } });
+  stage.querySelectorAll('.nav-b').forEach(b => b.addEventListener('click', () => step(+b.dataset.dir)));
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+  const count = stage.querySelector('.count');
+  IDQ.loop(dt => {
+    if (!drag) p.step(dt);
+    const i = mod(Math.round(p.v), n);
+    if (i !== cur) { cur = i; if (count) count.textContent = `${i + 1} / ${n}`; o.onIndex && o.onIndex(i); }
+    if (visible) o.render(p.v, !!drag, dt);
+  });
+  return { go, step, p, dragging: () => !!drag };
+}
+
+/* ═════════ B. 패럴랙스 + 알약 dots ═════════ */
+IDQ.mount(document.querySelector('[data-demo="parallax"]'), (stage, env) => {
+  const data = [ // 눈썹, 타이틀, 본문, 하늘 위·아래, 해, 먼 산, 가운데 산, 가까운 산, 안개
+    ['Trail 01 · 6.2km', ['새벽 능선'], '해 뜨기 전 출발해 첫 햇살을 능선 위에서 맞는 코스입니다.', '#20294d', '#e9a68f', '#ffe3c2', '#5a5378', '#3a3558', '#1d1b33', 'rgba(255,214,196,.35)'],
+    ['Trail 02 · 4.8km', ['구름 위', '전망대'], '구름이 계곡을 가득 채우는 가을 아침에만 열리는 코스입니다.', '#7fb3d9', '#e6f1f5', '#fffbe8', '#9fb4c4', '#5f7d8f', '#2e4552', 'rgba(255,255,255,.75)'],
+    ['Trail 03 · 7.5km', ['단풍 계곡'], '물소리를 따라 천천히 오르는 완만한 계곡길입니다.', '#f0b36a', '#f8dfb2', '#fff1cf', '#c4793e', '#8f3f23', '#4a1c12', 'rgba(255,220,170,.3)'],
+    ['Trail 04 · 5.1km', ['눈 덮인', '평원'], '바람 소리만 남는 겨울 설원을 가로지르는 고요한 길입니다.', '#0f1a33', '#3c4f7a', '#eef2fb', '#6c7ea6', '#a7b6d4', '#e4ebf7', 'rgba(220,230,250,.25)']
+  ];
+  const n = data.length;
+  const ridge = (seed, base, amp, col, step = 80) => {
+    const r = rng(seed), pts = [];
+    for (let x = -100; x <= 1700; x += step) pts.push([x, base - amp * (0.35 + 0.65 * r()) * (0.6 + 0.4 * Math.sin(x / 260 + seed))]);
+    let d = `M${pts[0][0]} 900V${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [x, y] = pts[i]; d += `Q${px} ${py} ${(px + x) / 2} ${(py + y) / 2}`; }
+    return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><path d="${d}L1700 900Z" fill="${col}"/></svg>`;
+  };
+  const track = stage.querySelector('.b-track');
+  track.innerHTML = data.map((d, k) => {
+    const [eye, lines, body, s1, s2, sun, m1, m2, m3, mist] = d;
+    return `<div class="b-slide" aria-hidden="true">` +
+      `<div class="b-layer" style="background:linear-gradient(180deg,${s1},${s2})"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><circle cx="1050" cy="${k === 3 ? 230 : 360}" r="${k === 3 ? 60 : 110}" fill="${sun}"/></svg></div>` +
+      `<div class="b-layer">${ridge(k * 7 + 1, 560, 260, m1, 120)}</div>` +
+      `<div class="b-layer" style="background:linear-gradient(180deg,transparent 55%,${mist} 72%,transparent 90%)">${ridge(k * 7 + 3, 690, 210, m2)}</div>` +
+      `<div class="b-layer">${ridge(k * 7 + 5, 820, 160, m3, 60)}</div>` +
+      `<div class="h-shade"></div>${copyHTML(eye, lines, body, '코스 보기')}</div>`;
+  }).join('');
+  const dl = stage.querySelector('.b-dl');
+  dl.outerHTML = data.map((d, i) => `<button class="b-dot" type="button" aria-label="${i + 1}번째 장면"><b></b></button>`).join('');
+  const dots = [...stage.querySelectorAll('.b-dot')];
+  const slides = [...track.children].map(el => ({ el, L: [...el.querySelectorAll('.b-layer')], copy: el.querySelector('.h-copy') }));
+  const depth = [0.85, 0.6, 0.38, 0.18];       // 층별로 슬라이드에 반대로 붙는 정도 (클수록 먼 층)
+  let W = 900, cur = 0, frac = 0;
+  const ctl = swipe(stage, env, {
+    count: n, maxStep: 1, spring: { k: 200, c: 27 }, unit: () => W,
+    onIndex(i) { cur = i; ap && ap.reset(); dots.forEach((b, j) => b.setAttribute('aria-current', String(i === j))); },
+    render(v) {
+      slides.forEach(({ el, L, copy }, i) => {
+        const d = wrapD(i - v, n), a = Math.abs(d);
+        el.style.visibility = a > 1.02 ? 'hidden' : 'visible';
+        if (a > 1.02) return;
+        el.style.transform = `translate3d(${(d * W).toFixed(1)}px,0,0)`;
+        L.forEach((l, k) => l.style.transform = `translate3d(${(-d * W * depth[k]).toFixed(1)}px,0,0)`);
+        copy.style.transform = `translate3d(${(d * W * 0.3).toFixed(1)}px,0,0)`;
+        copy.style.opacity = Math.max(0, 1 - a * 1.8).toFixed(3);
+      });
+      dots.forEach((b, i) => {
+        const a = Math.max(0, 1 - Math.abs(wrapD(i - v, n)));
+        b.firstChild.style.setProperty('--x', `calc(var(--xm,10px) * ${(1 - a).toFixed(3)})`);
+        b.firstChild.style.setProperty('--f', (i === cur ? frac * a : 0).toFixed(3));
+      });
+    }
+  });
+  const ap = autoplay(stage, env, { next: () => ctl.step(1), held: ctl.dragging });
+  IDQ.loop(dt => { frac = ap.tick(dt); });
+  dots.forEach((b, i) => b.addEventListener('click', () => { const t = Math.round(ctl.p.target); ctl.go(t + Math.round(wrapD(i - t, n))); }));
+  return { resize(w) { W = w; stage.style.setProperty('--xm', w <= 560 ? '6px' : '10px'); } };
+});
+
+/* ═════════ C. 페이드 줌 + 목록·진행 링 ═════════ */
+IDQ.mount(document.querySelector('[data-demo="fade"]'), (stage, env) => {
+  const data = [ // 눈썹, 타이틀, 본문, 바탕, 색 셋
+    ['Sound of Seasons · 4.18 — 4.20', '봄의 첫 소리', '강가 잔디밭에서 어쿠스틱 공연으로 시즌을 엽니다.', '#16251f', ['#5fd39a', '#f7e27a', '#2f8f9d']],
+    ['Sound of Seasons · 7.25 — 7.27', '여름밤 해변', '해가 진 뒤 모래사장 위에서 밤새 이어지는 무대입니다.', '#0b1530', ['#ff6a4d', '#3a5bd9', '#ffb15a']],
+    ['Sound of Seasons · 10.10 — 10.12', '가을 숲속 무대', '나무 사이 작은 무대 다섯 곳을 걸으며 돌아봅니다.', '#24140c', ['#e0752f', '#b8352a', '#f0c35b']],
+    ['Sound of Seasons · 12.19 — 12.21', '겨울 실내악', '따뜻한 홀에서 현악과 피아노로 한 해를 닫습니다.', '#121424', ['#8fa8ff', '#e8ecff', '#7a4fd1']]
+  ];
+  const n = data.length, seg = 'Segmenter' in Intl ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;
+  const chars = s => (seg ? [...seg.segment(s)].map(x => x.segment) : [...s]).map(c => c === ' ' ? ' ' : `<span class="ch">${c}</span>`).join('');
+  const pos = [['-20cqi', '-30cqi'], ['30cqi', '10cqi'], ['-5cqi', '35cqi']];
+  const box = stage.querySelector('.c-slides');
+  box.innerHTML = data.map(([eye, title, body, base, cols], i) =>
+    `<div class="h-slide" aria-hidden="true"><div class="h-bg" style="background:${base}">` +
+    cols.map((c, k) => `<i class="c-blob" style="--c:${c};left:${pos[k][0]};top:${pos[k][1]}"></i>`).join('') +
+    `<span class="c-num">${pad(i)}</span></div><div class="h-shade"></div>` +
+    `<div class="h-copy"><span class="h-eye fx">${eye}</span><h2 class="h-title">${chars(title)}</h2><p class="h-body fx">${body}</p><button class="h-cta fx" type="button">예매하기</button></div></div>`).join('');
+  const list = stage.querySelector('.c-list');
+  list.insertAdjacentHTML('beforeend', data.map((d, i) => `<li><button type="button"><small>${pad(i)}</small>${d[1]}</button></li>`).join(''));
+  const items = [...list.querySelectorAll('button')], ind = list.querySelector('.c-ind');
+  const S = [...box.children].map(el => ({ el, bg: el.querySelector('.h-bg'), copy: el.querySelector('.h-copy'), ch: [...el.querySelectorAll('.ch')], fx: [...el.querySelectorAll('.fx')] }));
+  const arc = stage.querySelector('.c-arc'), frac = stage.querySelector('.c-frac b'), live = stage.querySelector('.sr');
+  const indY = IDQ.spring(0, { k: 380, c: 32 }), nudge = IDQ.spring(0, { k: 300, c: 26 });
+  let cur = -1, z = 1, drag = null, W = 900;
+  const vt = IDQ.velocityTracker();
+
+  function go(i) {
+    i = mod(i, n); if (i === cur) return;
+    const s = S[i], prev = cur; cur = i; ap && ap.reset();
+    s.el.style.zIndex = String(++z); s.el.style.visibility = 'visible';
+    [s.el, s.bg, ...s.ch, ...s.fx].forEach(e => e.getAnimations().forEach(a => a.cancel()));
+    const red = env.reduce();
+    s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: red ? 200 : 900, easing: EXPO }).onfinish = () => {
+      if (cur === i) S.forEach((o, k) => { if (k !== i) o.el.style.visibility = 'hidden'; });
+    };
+    if (!red) s.bg.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 1600, easing: EXPO });
+    const per = Math.min(28, 300 / s.ch.length);
+    s.ch.forEach((c, k) => c.animate(red ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(.5em) rotate(6deg)' }, { opacity: 1, transform: 'none' }],
+      { duration: red ? 200 : 700, delay: 180 + k * per, easing: EXPO, fill: 'backwards' }));
+    fadeUp(s.fx, 360);
+    items.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+    indY.target = items[i].parentElement.offsetTop; if (prev < 0 || red) indY.jump(indY.target);
+    frac.textContent = pad(i); live.textContent = `${i + 1}번째 장면: ${data[i][1]}`;
+  }
+  const ap = autoplay(stage, env, { next: () => go(cur + 1), held: () => !!drag });
+  items.forEach((b, i) => b.addEventListener('click', () => go(i)));
+  stage.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => go(cur + +b.dataset.dir)));
+  stage.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1)); } });
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX }; vt.reset(); vt.add(e.clientX, e.clientY); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0; vt.add(e.clientX, e.clientY);
+    nudge.jump(Math.sign(dx) * Math.min(Math.abs(dx), 260) * 0.25);       // 손을 살짝만 따라옴 (저항)
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, { vx } = vt.get(); drag = null;
+    nudge.target = 0; nudge.vel = vx * 0.25;
+    if (Math.abs(dx) > W * 0.18 || Math.abs(vx) > 500) go(cur + (dx < 0 || (dx === 0 && vx < 0) ? 1 : -1));
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  go(0);
+  IDQ.loop(dt => {
+    arc.style.strokeDashoffset = (150.8 * (1 - ap.tick(dt))).toFixed(2);
+    indY.step(dt); ind.style.transform = `translate3d(0,${indY.v.toFixed(2)}px,0)`;
+    if (!drag) nudge.step(dt);
+    const s = S[cur], x = env.reduce() ? 0 : nudge.v;
+    s.copy.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+    s.bg.style.translate = `${(x * 0.4).toFixed(2)}px 0`;
+  });
+  return { resize(w) { W = w; if (cur >= 0) indY.jump(items[cur].parentElement.offsetTop); } };
+});
+}
+</script>
+</body>
+</html>
