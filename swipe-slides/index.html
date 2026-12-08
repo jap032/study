@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스와이프 슬라이드 인터랙션</title>
+<meta name="claude:search" content="스와이프 슬라이드 인터랙션 샘플 모음. 3D 커버플로우, 패럴랙스 풀스크린, 3D 큐브 회전, 카드 스택 네 가지 슬라이더를 드래그·스와이프·휠·방향키로 직접 조작해 볼 수 있습니다. 각 데모는 PC와 모바일 보기 전환을 지원하고 속도를 이어받는 스프링으로 움직입니다. 캐러셀, 슬라이더, 갤러리 모션 레퍼런스.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/*
+  VOICE  실무 레퍼런스 — 차분한 설명, 데모가 주인공
+  IDEA   모션 견본집: 한 장씩 손으로 넘겨 보는 샘플 북
+  PICTURE 각 데모 무대 자체가 그림 (코드로 그린 포스터·풍경)
+  COLOUR 회녹색 바탕 + 잉크 + 주홍 포인트, 무대 안은 각자 팔레트
+  TYPE   Space Grotesk(라틴 제목) + IBM Plex Sans KR
+*/
+:root{
+  --bg:#e9ece8; --surface:#f6f7f4; --ink:#14171a; --muted:#59616b; --line:#cfd4cd;
+  --accent:#d9381e; --accent-soft:#f6d9d1; --stage:#dfe3dc;
+  --ease-out-expo:cubic-bezier(.16,1,.3,1);
+  --ease-spring:linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077 22.4%, 1.121 25.4%, 1.129, 1.117 31.6%, 1.061 37.9%, 1.016 43.9%, .996 49.2%, .989 54.5%, .999 67.3%, 1.001 79.4%, 1);
+  --dur-micro:180ms; --dur-ui:360ms;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-display:"Space Grotesk",var(--f-body);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;--stage:#1a1e1b;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#151816;--surface:#1d211e;--ink:#e8ebe6;--muted:#9aa29c;--line:#2f3531;--accent:#ff6a4d;--accent-soft:#3a201a;--stage:#1a1e1b;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit;min-width:0}
+html,body{margin:0;overflow-x:clip}
+html{scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--f-body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.page{max-width:900px;margin:0 auto;padding:40px 16px 80px;display:grid;gap:56px}
+
+/* ── 머리말 ── */
+.intro h1{margin:0;font:700 clamp(32px,6vw,52px)/1.05 var(--f-display);letter-spacing:-.03em;text-wrap:balance}
+.intro p{margin:12px 0 0;color:var(--muted);max-width:62ch}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;transition:background-color var(--dur-micro) var(--ease-out-expo),border-color var(--dur-micro) var(--ease-out-expo)}
+@media (hover:hover){.toc a:hover{border-color:var(--ink)}}
+
+/* ── 데모 블록 (틀) ── */
+.demo-block{display:grid;gap:14px}
+.demo-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.demo-head h3{margin:0;font:600 clamp(22px,3.4vw,28px)/1.2 var(--f-display);letter-spacing:-.02em}
+.demo-head p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.seg button{font:600 13px/1 var(--f-body);color:var(--muted);background:none;border:0;border-radius:999px;padding:10px 16px;min-height:40px;cursor:pointer;transition:color var(--dur-micro),background-color var(--dur-micro)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.demo-viewport{margin:0 auto;width:100%;border-radius:16px;overflow:hidden;background:var(--stage);border:1px solid var(--line);
+  transition:width var(--dur-ui) var(--ease-out-expo),border-radius var(--dur-ui) var(--ease-out-expo)}
+.demo-viewport[data-mode="mobile"]{width:min(390px,100%);border-radius:34px;border:8px solid var(--ink)}
+.demo-stage{position:relative;height:clamp(380px,56vw,520px);container-type:inline-size;overflow:hidden;outline-offset:-4px}
+.demo-viewport[data-mode="mobile"] .demo-stage{height:min(640px,75dvh)}
+.demo-howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.demo-howto div{background:var(--surface);padding:10px 14px}
+.demo-howto b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.demo-howto [data-for].is-active{box-shadow:inset 3px 0 var(--accent)}
+.demo-tech{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.demo-tech li{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accent-soft)}
+@media (max-width:560px){.demo-howto{grid-template-columns:1fr}}
+
+/* ── 공통 슬라이더 무대 ── */
+.sw{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.sw:active{cursor:grabbing}
+.nav{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:center;gap:10px;z-index:200;pointer-events:none}
+.nav>*{pointer-events:auto}
+.nav-b{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 86%,transparent);color:var(--ink);display:grid;place-items:center;cursor:pointer;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform var(--dur-micro) var(--ease-out-expo),background-color var(--dur-micro)}
+.nav-b:active{transform:scale(.92)}
+.nav-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.count{min-width:64px;text-align:center;font:600 13px/1 var(--f-display);color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ── 1. 3D 커버플로우 ── */
+.cf{perspective:1100px;--cw:260px}
+.cf-track{position:absolute;inset:0;transform-style:preserve-3d}
+.cf-card{position:absolute;left:50%;top:43%;width:var(--cw);aspect-ratio:4/5;margin:0;translate:-50% -50%;
+  border-radius:18px;overflow:hidden;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 30px 50px -28px rgba(0,0,0,.55)}
+.cf-art{position:absolute;inset:0 -12%;
+  background:radial-gradient(circle at 62% 34%,var(--c) 0 15%,transparent 15.5%),
+             linear-gradient(180deg,transparent 0 63%,rgba(0,0,0,.14) 63% 64%,transparent 64%),
+             linear-gradient(180deg,var(--a) 0 63%,var(--b) 63%)}
+.cf-card figcaption{position:absolute;left:18px;right:18px;bottom:16px;color:#fff;display:grid;gap:2px}
+.cf-card small{font:500 12px/1 var(--f-display);opacity:.75}
+.cf-card strong{font:700 clamp(24px,calc(var(--cw)*.14),38px)/1 var(--f-display);letter-spacing:-.03em}
+.cf-shade{position:absolute;inset:0;background:#0b0d0c;opacity:var(--sh,0);pointer-events:none}
+@media (hover:hover){.cf[data-mode="pc"] .cf-card:hover .cf-shade{opacity:calc(var(--sh,0) * .35)}}
+.cf-cap{position:absolute;left:16px;right:16px;bottom:68px;text-align:center;z-index:150;pointer-events:none}
+.cf-cap b{display:block;font:600 17px/1.3 var(--f-body)}
+.cf-cap span{font-size:14px;color:var(--muted)}
+
+/* ── 2. 패럴랙스 풀스크린 ── */
+.px-track{position:absolute;inset:0;will-change:transform}
+.px-slide{position:absolute;inset:0;overflow:hidden;border-radius:inherit;will-change:transform;background:linear-gradient(180deg,var(--s1),var(--s2))}
+.px-slide i{position:absolute;display:block;will-change:transform}
+.px-sun{width:34cqi;max-width:220px;aspect-ratio:1;border-radius:50%;left:56%;top:16%;background:radial-gradient(circle,var(--sun) 0 58%,color-mix(in srgb,var(--sun) 30%,transparent) 60%,transparent 70%)}
+.px-hill{left:-40%;width:180%;border-radius:50% 50% 0 0 / 100% 100% 0 0}
+.px-hb{height:46%;bottom:-6%;background:var(--h1)}
+.px-hf{height:34%;bottom:-12%;left:-60%;background:var(--h2)}
+.px-copy{position:absolute;left:clamp(20px,6cqi,48px);top:clamp(20px,7cqi,52px);color:var(--fg);will-change:transform,opacity}
+.px-copy small{font:600 13px/1 var(--f-display);opacity:.8;font-variant-numeric:tabular-nums}
+.px-copy strong{display:block;font:700 clamp(44px,13cqi,96px)/.95 var(--f-display);letter-spacing:-.04em;margin:8px 0 6px}
+.px-copy span{font-size:15px;opacity:.85}
+.px-dots{display:flex;gap:6px}
+.px-dots button{width:34px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;align-items:center}
+.px-dots b{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.px-dots b::after{content:"";display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(var(--f,0))}
+.px .nav-b{border-color:rgba(255,255,255,.3);background:rgba(10,12,14,.28);color:#fff}
+
+/* ── 3. 3D 큐브 ── */
+.cb{perspective:1300px;--w:300px;--h:360px}
+.cb-cube{position:absolute;left:50%;top:45%;width:var(--w);height:var(--h);translate:-50% -50%;transform-style:preserve-3d;will-change:transform}
+.cb-face{position:absolute;inset:0;border-radius:6px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--bgc);color:var(--fgc)}
+.cb-face small{font:600 12px/1 var(--f-display);opacity:.75}
+.cb-face strong{font:700 clamp(34px,calc(var(--w)*.17),56px)/.95 var(--f-display);letter-spacing:-.04em}
+.cb-face p{margin:8px 0 0;font-size:14px;line-height:1.5;opacity:.85}
+.cb-face svg{width:42%;height:auto;align-self:flex-end;fill:none;stroke:currentColor;stroke-width:5;opacity:.9}
+.cb-shade{position:absolute;inset:0;background:#000;opacity:var(--sh,0);pointer-events:none}
+.cb-floor{position:absolute;left:50%;top:calc(45% + var(--h)/2 + 18px);width:calc(var(--w)*1.1);height:28px;translate:-50% 0;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.28),transparent);will-change:transform,opacity}
+
+/* ── 예제 데모: 스와이프 카드 스택 ── */
+.cs{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;perspective:1100px}
+.cs:active{cursor:grabbing}
+.cs-card{position:absolute;left:50%;top:50%;width:min(62cqi,300px);aspect-ratio:3/4;margin:0;
+  translate:-50% -50%;transform-style:preserve-3d;will-change:transform;container-type:inline-size}
+.cs-face{position:absolute;inset:0;border-radius:22px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;
+  overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 24px 40px -24px rgba(0,0,0,.45)}
+.cs-face small{font:500 12px/1.4 ui-monospace,Menlo,monospace;opacity:.75}
+.cs-face strong{font:800 17cqi/.88 var(--f-display);letter-spacing:-.05em}
+.cs-back{transform:rotateY(180deg)}
+.cs-back p{margin:0;font-size:15px;line-height:1.5}
+.cs-status{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:13px;color:var(--muted);pointer-events:none}
+@starting-style{.cs-card{opacity:0}}
+.cs-card{transition:opacity var(--dur-ui) var(--ease-out-expo)}
+
+.more{display:grid;gap:12px}
+.more h2{margin:0;font:600 clamp(22px,3.4vw,28px)/1.2 var(--f-display);letter-spacing:-.02em}
+.more ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.more li{background:var(--surface);padding:12px 14px;font-size:14px}
+.more li b{display:block;font-size:15px}
+.more li span{color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="intro">
+  <h1>스와이프 슬라이드 인터랙션 4종</h1>
+  <p>같은 "옆으로 넘기기"라도 무엇이 어떻게 움직이느냐에 따라 느낌이 완전히 달라집니다. 모두 손을 뗀 속도를 이어받는 스프링으로 움직이고, 각 데모 오른쪽 위에서 PC·모바일 보기를 바꿔 볼 수 있습니다.</p>
+  <ul class="toc">
+    <li><a href="#coverflow">3D 커버플로우</a></li>
+    <li><a href="#parallax">패럴랙스 풀스크린</a></li>
+    <li><a href="#cube">3D 큐브</a></li>
+    <li><a href="#stack">카드 스택</a></li>
+  </ul>
+</header>
+
+<!-- 1. 커버플로우 (대표 데모) -->
+<section class="demo-block" id="coverflow" data-demo="coverflow">
+  <div class="demo-head">
+    <div>
+      <h3>3D 커버플로우</h3>
+      <p>가운데 카드는 정면, 양옆은 비스듬히 누워 무한 반복됩니다. 세게 던지면 여러 장을 지나갑니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage sw cf" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="3D 커버플로우. 좌우로 드래그하거나 방향키로 넘깁니다. 옆 카드를 누르면 그 카드로 이동합니다.">
+      <div class="cf-track"></div>
+      <div class="cf-cap" aria-hidden="true"><b></b><span></span></div>
+      <div class="nav">
+        <button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="count" aria-live="polite"></span>
+        <button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>드래그해서 던지거나 트랙패드 가로 스크롤로 넘깁니다. 옆 카드에 커서를 올리면 밝아지고, 클릭하면 그 카드로 이동합니다. 방향키도 됩니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프합니다. 빠르게 튕기면 최대 3장까지 넘어가고, 옆 카드를 탭하면 그 카드로 갑니다.</div>
+  </div>
+  <ul class="demo-tech"><li>CSS 3D (perspective · preserve-3d)</li><li>속도 투영 스냅 + 스프링</li><li>모듈러 무한 루프</li><li>카드 내부 역방향 패럴랙스</li></ul>
+</section>
+
+<!-- 2. 패럴랙스 풀스크린 -->
+<section class="demo-block" id="parallax" data-demo="parallax">
+  <div class="demo-head">
+    <div>
+      <h3>패럴랙스 풀스크린</h3>
+      <p>슬라이드는 한 장씩 넘어가고, 안쪽 해·언덕·글자는 서로 다른 속도로 움직여 깊이가 생깁니다. 잡는 순간 살짝 물러납니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage sw px" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="패럴랙스 풀스크린 슬라이드. 좌우로 드래그하거나 방향키로 넘깁니다.">
+      <div class="px-track"></div>
+      <div class="nav">
+        <button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="px-dots"></div>
+        <button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <span class="count" hidden aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>드래그하거나 트랙패드 가로 스크롤로 넘깁니다. 아래 막대를 누르면 해당 장면으로 바로 갑니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프합니다. 한 번에 한 장씩 넘어가고, 끝까지 끌면 고무줄처럼 버팁니다.</div>
+  </div>
+  <ul class="demo-tech"><li>다층 패럴랙스 (transform만 사용)</li><li>드래그 중 줌아웃 스프링</li><li>진행률 연동 페이지네이션</li><li>컨테이너 쿼리 단위(cqi)</li></ul>
+</section>
+
+<!-- 3. 큐브 -->
+<section class="demo-block" id="cube" data-demo="cube">
+  <div class="demo-head">
+    <div>
+      <h3>3D 큐브</h3>
+      <p>네 면짜리 상자를 손으로 돌리듯 넘깁니다. 돌아가는 면은 각도만큼 어두워지고, 잡으면 상자가 조금 작아집니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage sw cb" data-mode="pc" tabindex="0" aria-roledescription="캐러셀" aria-label="3D 큐브 슬라이드. 좌우로 드래그하거나 방향키로 돌립니다.">
+      <i class="cb-floor"></i>
+      <div class="cb-cube"></div>
+      <div class="nav">
+        <button class="nav-b" type="button" data-dir="-1" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="count" aria-live="polite"></span>
+        <button class="nav-b" type="button" data-dir="1" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>드래그로 상자를 돌리고, 트랙패드 가로 스크롤·방향키·버튼으로도 넘깁니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프해 돌립니다. 반쯤 돌리다 놓으면 가까운 면으로 스프링처럼 맞춰집니다.</div>
+  </div>
+  <ul class="demo-tech"><li>CSS 3D 큐브 (rotateY · translateZ)</li><li>각도 기반 면 음영</li><li>고무줄 저항 + 스프링 스냅</li></ul>
+</section>
+
+<!-- 4. 카드 스택 (스킬 기준선 데모) -->
+<section class="demo-block" id="stack" data-demo="card-stack">
+  <div class="demo-head">
+    <div>
+      <h3>카드 스택</h3>
+      <p>던지는 속도를 그대로 이어받아 날아가고, 뒤 카드가 스프링으로 올라옵니다. 누르면 뒤집힙니다.</p>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="pc" aria-pressed="true">PC</button>
+      <button type="button" data-mode="mobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div class="demo-viewport" data-mode="pc">
+    <div class="demo-stage cs" data-mode="pc" tabindex="0" aria-label="카드 스택 데모. 좌우로 드래그해 넘기고, 누르면 뒤집힙니다. 방향키로 넘기고 Enter로 뒤집을 수 있습니다.">
+      <div class="cs-status" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="demo-howto">
+    <div data-for="pc"><b>PC에서는</b>카드 위에 커서를 올리면 그쪽으로 기울고, 드래그해서 던지면 넘어갑니다. 클릭하면 뒤집기, 방향키·Enter도 됩니다.</div>
+    <div data-for="mobile"><b>모바일에서는</b>좌우로 스와이프해 던지고, 탭하면 뒤집힙니다. 세로 스와이프는 페이지 스크롤로 남겨 둡니다.</div>
+  </div>
+  <ul class="demo-tech"><li>Pointer Events + 포인터 캡처</li><li>속도 보존 스프링</li><li>컨테이너 쿼리 단위(cqi)</li><li>@starting-style</li></ul>
+</section>
+
+<section class="more">
+  <h2>이어서 만들 수 있는 종류</h2>
+  <ul>
+    <li><b>아코디언 확장</b><span>가로로 늘어선 띠 중 하나가 넓어지는 슬라이드</span></li>
+    <li><b>클립 마스크 와이프</b><span>다음 장이 clip-path로 손가락을 따라 드러남</span></li>
+    <li><b>부채꼴 팬</b><span>카드가 원호를 따라 도는 회전 다이얼</span></li>
+    <li><b>이미지 물결 전환</b><span>WebGL 셰이더로 넘길 때 이미지가 일렁임</span></li>
+    <li><b>세로 스냅 릴스</b><span>숏폼처럼 위아래로 한 장씩</span></li>
+    <li><b>폴딩 페이지</b><span>책장처럼 가운데 접혔다 펴지는 전환</span></li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+{
+/* ── 틀 공통 유틸 (수정하지 말고 재사용) ── */
+const IDQ = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  /* 스프링: 속도를 상태로 들고 다녀 도중에 목표가 바뀌어도 끊기지 않는다 */
+  function spring(value = 0, { k = 380, c = 32 } = {}) {
+    return {
+      v: value, vel: 0, target: value, k, c,
+      step(dt) {
+        const a = -this.k * (this.v - this.target) - this.c * this.vel;
+        this.vel += a * dt; this.v += this.vel * dt;
+        return this;
+      },
+      settled() { return Math.abs(this.v - this.target) < 0.01 && Math.abs(this.vel) < 0.01; },
+      jump(x) { this.v = this.target = x; this.vel = 0; }
+    };
+  }
+
+  /* rAF 루프: dt는 초 단위, 최대 1/30초로 잘라 탭 전환 후 튐 방지 */
+  function loop(fn) {
+    let last = 0, id = 0, alive = true;
+    const tick = t => {
+      const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
+      last = t; if (alive) { fn(dt, t); id = requestAnimationFrame(tick); }
+    };
+    id = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(id); };
+  }
+
+  /* 포인터 속도 추적 (최근 100ms) → px/s */
+  function velocityTracker() {
+    let pts = [];
+    return {
+      add(x, y, t = performance.now()) { pts.push({ x, y, t }); pts = pts.filter(p => t - p.t < 100); },
+      get() {
+        if (pts.length < 2) return { vx: 0, vy: 0 };
+        const a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b.t - a.t) / 1000;
+        return { vx: (b.x - a.x) / dt, vy: (b.y - a.y) / dt };
+      },
+      reset() { pts = []; }
+    };
+  }
+
+  /* 데모 블록 연결: [PC|모바일] 전환, 크기 관찰, 모드 이벤트 */
+  function mount(block, setup) {
+    const viewport = block.querySelector('.demo-viewport');
+    const stage = block.querySelector('.demo-stage');
+    const buttons = block.querySelectorAll('.seg button');
+    const howto = block.querySelectorAll('.demo-howto [data-for]');
+    const setMode = mode => {
+      viewport.dataset.mode = stage.dataset.mode = mode;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      howto.forEach(h => h.classList.toggle('is-active', h.dataset.for === mode));
+      stage.dispatchEvent(new CustomEvent('modechange', { detail: mode }));
+    };
+    buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    const api = setup(stage, { reduce: () => reduce.matches, mode: () => stage.dataset.mode });
+    new ResizeObserver(([e]) => api && api.resize && api.resize(e.contentRect.width, e.contentRect.height)).observe(stage);
+    setMode(coarse ? 'mobile' : 'pc');
+  }
+
+  return { spring, loop, velocityTracker, mount, reduce };
+})();
+
+const ARROW = d => d < 0 ? -1 : 1;
+const mod = (x, n) => ((x % n) + n) % n;
+const wrapD = (d, n) => d - n * Math.round(d / n);   // 원형 거리: -n/2 ~ n/2
+
+/* ── 공통 스와이프 컨트롤러: 진행값 p(슬라이드 단위 실수) 하나를 드래그·휠·키·버튼이 함께 움직인다 ── */
+function swipe(stage, env, o) {
+  const n = o.count, max = o.maxStep ?? 3;
+  const p = IDQ.spring(0, o.spring || { k: 240, c: 30 });
+  const vt = IDQ.velocityTracker();
+  let drag = null, wheelSnap = 0, cur = -1, visible = true;
+
+  function go(i, vel = 0) {
+    p.target = i; p.vel = vel;
+    if (env.reduce()) {
+      p.jump(i);
+      stage.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.16,1,.3,1)' });
+    }
+  }
+  const step = dir => go(Math.round(p.target) + dir);
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button')) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: p.v, start: Math.round(p.target), moved: false };
+    p.vel = 0; vt.reset(); vt.add(e.clientX, e.clientY);
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.hypot(dx, e.clientY - drag.y0) > 6) drag.moved = true;
+    let off = drag.p0 - dx / o.unit() - drag.start;
+    if (Math.abs(off) > max) off = Math.sign(off) * (max + (Math.abs(off) - max) * 0.3);   // 고무줄 저항
+    p.jump(drag.start + off);
+    vt.add(e.clientX, e.clientY);
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) {
+      const off = e.type === 'pointerup' && o.onTap ? o.onTap(e, p.v) : null;
+      if (off != null) go(Math.round(p.v + off)); else go(d.start);
+      return;
+    }
+    const vel = -vt.get().vx / o.unit();                 // 슬라이드/초
+    let t = Math.round(p.v + vel * 0.2);                 // 속도로 도착점 투영
+    if (t === d.start && Math.abs(vel) > 0.9) t = d.start + ARROW(vel);
+    t = Math.max(d.start - max, Math.min(d.start + max, t));
+    go(t, vel);                                          // 손을 뗀 속도를 그대로 넘김
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  stage.addEventListener('wheel', e => {
+    if (env.mode() !== 'pc' || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    p.jump(p.v + e.deltaX / o.unit());
+    clearTimeout(wheelSnap);
+    wheelSnap = setTimeout(() => go(Math.round(p.v)), 120);
+  }, { passive: false });
+
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+  stage.querySelectorAll('.nav-b').forEach(b => b.addEventListener('click', () => step(+b.dataset.dir)));
+
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+
+  const count = stage.querySelector('.count');
+  IDQ.loop(dt => {
+    if (!drag) p.step(dt);
+    const i = mod(Math.round(p.v), n);
+    if (i !== cur) { cur = i; if (count) count.textContent = `${i + 1} / ${n}`; o.onIndex && o.onIndex(i); }
+    if (visible) o.render(p.v, !!drag, dt);
+  });
+  return { go, step, p, dragging: () => !!drag };
+}
+
+/* ── 1. 3D 커버플로우 ── */
+IDQ.mount(document.querySelector('[data-demo="coverflow"]'), (stage, env) => {
+  const items = [
+    ['Forest', '숲', '#2f6b4f', '#173a2b', '#f0d77a', '잎 사이로 빛이 떨어지는 오후'],
+    ['Ocean', '바다', '#2b6cb0', '#123b66', '#f4f1e6', '수평선 위로 뜬 낮달'],
+    ['Desert', '사막', '#e0a24a', '#9c5a24', '#fff3d6', '모래 언덕에 걸린 한낮의 해'],
+    ['Dusk', '노을', '#d9381e', '#5b1c2e', '#ffd2a1', '하루가 식어 가는 시간'],
+    ['Frost', '서리', '#a9c6d8', '#5e7f96', '#ffffff', '창에 맺힌 아침의 결정'],
+    ['Ember', '불씨', '#3a1d1a', '#140b0a', '#ff6a4d', '꺼지지 않은 작은 빛'],
+    ['Moss', '이끼', '#7d8f3c', '#3f4a1d', '#e9efc7', '비 온 뒤 돌담의 초록']
+  ];
+  const n = items.length, track = stage.querySelector('.cf-track');
+  const capB = stage.querySelector('.cf-cap b'), capS = stage.querySelector('.cf-cap span'), cap = stage.querySelector('.cf-cap');
+  track.innerHTML = items.map(([en, ko, a, b, c], i) =>
+    `<figure class="cf-card" style="--a:${a};--b:${b};--c:${c}" aria-hidden="true"><div class="cf-art"></div>` +
+    `<figcaption><small>${String(i + 1).padStart(2, '0')}</small><strong>${en}</strong></figcaption><i class="cf-shade"></i></figure>`).join('');
+  const cards = [...track.children].map(el => ({ el, art: el.firstChild }));
+  let cw = 260;
+  const ctl = swipe(stage, env, {
+    count: n, maxStep: 3, spring: { k: 200, c: 26 }, unit: () => cw * 0.56,
+    onTap(e, v) {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cf-card');
+      return el ? wrapD(cards.findIndex(c => c.el === el) - v, n) : null;
+    },
+    onIndex(i) {
+      capB.textContent = `${items[i][1]} · ${items[i][0]}`; capS.textContent = items[i][5];
+      if (!env.reduce()) cap.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' });
+    },
+    render(v) {
+      cards.forEach(({ el, art }, i) => {
+        const d = wrapD(i - v, n), a = Math.abs(d), dc = Math.max(-1, Math.min(1, d)), ac = Math.abs(dc);
+        const x = dc * cw * 0.56 + (d - dc) * cw * 0.3;
+        const z = -ac * cw * 0.55 - (a - ac) * cw * 0.22;
+        el.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${(-dc * 52).toFixed(2)}deg)`;
+        el.style.zIndex = String(100 - Math.round(a * 10));
+        el.style.opacity = Math.max(0, Math.min(1, 3.2 - a)).toFixed(3);
+        el.style.setProperty('--sh', Math.min(a * 0.32, 0.6).toFixed(3));
+        art.style.transform = `translate3d(${(dc * -9).toFixed(2)}%,0,0)`;   // 안쪽 그림은 반대로 살짝
+      });
+    }
+  });
+  return { resize(w, h) { cw = Math.min(w * (w < 520 ? 0.58 : 0.34), h * 0.5, 280); stage.style.setProperty('--cw', cw + 'px'); } };
+});
+
+/* ── 2. 패럴랙스 풀스크린 ── */
+IDQ.mount(document.querySelector('[data-demo="parallax"]'), (stage, env) => {
+  const items = [  // 시각, 영문, 국문, 하늘 위·아래, 해, 먼 언덕, 가까운 언덕, 글자색
+    ['05:40', 'Dawn', '새벽 — 하늘이 먼저 밝아집니다', '#2c3a63', '#e7a493', '#ffe1c4', '#4b4a6e', '#2a2945', '#fff'],
+    ['09:10', 'Morning', '아침 — 언덕에 첫 그림자가 생깁니다', '#7fb7e0', '#e3f0f2', '#fff6cf', '#7aa36b', '#3f6b45', '#14171a'],
+    ['13:00', 'Noon', '한낮 — 그림자가 가장 짧은 시간', '#3d8fd6', '#a9d6f2', '#ffffff', '#d7b25a', '#a7772f', '#14171a'],
+    ['18:30', 'Dusk', '노을 — 해가 언덕 뒤로 내려갑니다', '#5b1c2e', '#f08a4b', '#ffd36e', '#8c3b3a', '#3c1622', '#fff'],
+    ['23:20', 'Night', '밤 — 달만 남은 조용한 들판', '#0b1226', '#25305a', '#e8ecf5', '#1d2647', '#0d1430', '#fff']
+  ];
+  const n = items.length, track = stage.querySelector('.px-track'), dotsBox = stage.querySelector('.px-dots');
+  track.innerHTML = items.map(([t, en, ko, s1, s2, sun, h1, h2, fg]) =>
+    `<div class="px-slide" style="--s1:${s1};--s2:${s2};--sun:${sun};--h1:${h1};--h2:${h2};--fg:${fg}" aria-hidden="true">` +
+    `<i class="px-sun"></i><i class="px-hill px-hb"></i><i class="px-hill px-hf"></i>` +
+    `<div class="px-copy"><small>${t}</small><strong>${en}</strong><span>${ko}</span></div></div>`).join('');
+  dotsBox.innerHTML = items.map((it, i) => `<button type="button" aria-label="${i + 1}번째 장면: ${it[1]}"><b></b></button>`).join('');
+  const slides = [...track.children].map(el => ({ el, sun: el.children[0], hb: el.children[1], hf: el.children[2], copy: el.children[3] }));
+  const dots = [...dotsBox.children];
+  const zoom = IDQ.spring(1, { k: 320, c: 30 });
+  let W = 800;
+  const ctl = swipe(stage, env, {
+    count: n, maxStep: 1, spring: { k: 220, c: 28 }, unit: () => W,
+    onIndex(i) { dots.forEach((b, j) => b.setAttribute('aria-current', String(i === j))); },
+    render(v, dragging, dt) {
+      zoom.target = dragging ? 0.93 : 1; zoom.step(dt); if (env.reduce()) zoom.jump(1);
+      track.style.transform = `scale(${zoom.v.toFixed(4)})`;
+      const gap = W * 0.04;
+      slides.forEach(({ el, sun, hb, hf, copy }, i) => {
+        const d = wrapD(i - v, n), a = Math.abs(d);
+        el.style.visibility = a > 1.08 ? 'hidden' : 'visible';
+        if (a > 1.08) return;
+        el.style.transform = `translate3d(${(d * (W + gap)).toFixed(1)}px,0,0)`;
+        sun.style.transform = `translate3d(${(-d * W * 0.75).toFixed(1)}px,${(a * 40).toFixed(1)}px,0)`;  // 가장 먼 층: 거의 제자리
+        hb.style.transform = `translate3d(${(-d * W * 0.45).toFixed(1)}px,0,0)`;
+        hf.style.transform = `translate3d(${(-d * W * 0.15).toFixed(1)}px,0,0)`;
+        copy.style.transform = `translate3d(${(d * W * 0.25).toFixed(1)}px,0,0)`;                       // 글자는 더 빠르게
+        copy.style.opacity = Math.max(0, 1 - a * 1.6).toFixed(3);
+      });
+      dots.forEach((b, i) => b.style.setProperty('--f', Math.max(0, 1 - Math.abs(wrapD(i - v, n))).toFixed(3)));
+    }
+  });
+  dots.forEach((b, i) => b.addEventListener('click', () => { const t = Math.round(ctl.p.target); ctl.go(t + Math.round(wrapD(i - t, n))); }));
+  return { resize(w) { W = w; } };
+});
+
+/* ── 3. 3D 큐브 ── */
+IDQ.mount(document.querySelector('[data-demo="cube"]'), (stage, env) => {
+  const icons = [
+    '<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="6"/><path d="M14 38h72M38 14v72"/></svg>',
+    '<svg viewBox="0 0 100 100"><path d="M20 80L62 38l12 12-42 42H20z"/><path d="M56 32l12-12 12 12-12 12"/></svg>',
+    '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><path d="M32 51l12 12 24-26"/></svg>',
+    '<svg viewBox="0 0 100 100"><path d="M50 12c18 12 24 32 20 52H30c-4-20 2-40 20-52z"/><path d="M30 64l-10 18h20M70 64l10 18H60"/><circle cx="50" cy="40" r="7"/></svg>'
+  ];
+  const faces = [
+    ['Plan', '계획', '무엇을 왜 만드는지 한 장에 적습니다.', '#e9b949', '#14171a'],
+    ['Make', '만들기', '작게 만들고 바로 손으로 만져 봅니다.', '#d9381e', '#ffffff'],
+    ['Check', '확인', 'PC와 모바일에서 직접 돌려 봅니다.', '#2f6b4f', '#f1f3ee'],
+    ['Ship', '출시', '내보내고, 다시 처음 면으로 돌아옵니다.', '#14171a', '#e9ece8']
+  ];
+  const n = 4, cube = stage.querySelector('.cb-cube'), floor = stage.querySelector('.cb-floor');
+  cube.innerHTML = faces.map(([en, ko, txt, bg, fg], i) =>
+    `<div class="cb-face" style="--bgc:${bg};--fgc:${fg}" aria-hidden="true"><div><small>0${i + 1} · ${ko}</small><p>${txt}</p></div>${icons[i]}<strong>${en}</strong><i class="cb-shade"></i></div>`).join('');
+  const els = [...cube.children];
+  const zoom = IDQ.spring(1, { k: 300, c: 26 });
+  let w = 300;
+  swipe(stage, env, {
+    count: n, maxStep: 1, spring: { k: 180, c: 24 }, unit: () => w * 0.9,
+    render(v, dragging, dt) {
+      zoom.target = dragging ? 0.86 : 1; zoom.step(dt); if (env.reduce()) zoom.jump(1);
+      const lift = (1 - zoom.v) * 120;
+      cube.style.transform = `translate3d(0,${(-lift).toFixed(1)}px,${(-w / 2).toFixed(1)}px) scale(${zoom.v.toFixed(4)}) rotateY(${(-v * 90).toFixed(2)}deg)`;
+      floor.style.transform = `scale(${(zoom.v * (1 - Math.abs(Math.sin(v * Math.PI)) * 0.25)).toFixed(3)})`;  // 모서리가 앞에 올 때 그림자 폭 변화
+      floor.style.opacity = (0.6 + zoom.v * 0.4).toFixed(3);
+      els.forEach((el, i) => {
+        el.style.transform = `rotateY(${i * 90}deg) translateZ(${(w / 2).toFixed(1)}px)`;
+        el.style.setProperty('--sh', Math.min(Math.abs(wrapD(i - v, n)) * 0.7, 0.8).toFixed(3));
+      });
+    }
+  });
+  return { resize(sw, sh) {
+    w = Math.min(sw * (sw < 520 ? 0.64 : 0.38), 320);
+    const h = Math.min(sh * 0.6, w * 1.2);
+    stage.style.setProperty('--w', w + 'px'); stage.style.setProperty('--h', h + 'px');
+  } };
+});
+
+/* ── 예제 데모: 스와이프 카드 스택 ── */
+IDQ.mount(document.querySelector('[data-demo="card-stack"]'), (stage, env) => {
+  const data = [
+    ['01', 'Pointer', '#d9381e', '#fff', '마우스·펜·터치를 한 이벤트로.'],
+    ['02', 'Spring', '#14171a', '#e9ece8', '도중에 방향을 바꿔도 끊기지 않는다.'],
+    ['03', 'Velocity', '#e9b949', '#14171a', '손을 놓는 속도를 그대로 이어받는다.'],
+    ['04', 'Container', '#2f6b4f', '#f1f3ee', '뷰포트가 아니라 무대 크기 기준.'],
+    ['05', 'Reduced', '#3a5bd9', '#fff', '움직임을 줄여도 의미는 그대로.']
+  ];
+  const status = stage.querySelector('.cs-status');
+  const cards = data.map(([n, w, bg, fg, back]) => {
+    const el = document.createElement('figure');
+    el.className = 'cs-card';
+    el.innerHTML = `<div class="cs-face" style="background:${bg};color:${fg}"><small>${n} / 05</small><strong>${w}</strong></div>` +
+                   `<div class="cs-face cs-back" style="background:var(--surface);color:var(--ink)"><small>${n}</small><p>${back}</p></div>`;
+    el.setAttribute('aria-hidden', 'true');
+    stage.insertBefore(el, status);
+    return { el, n, x: IDQ.spring(0), y: IDQ.spring(0), r: IDQ.spring(0), s: IDQ.spring(1, { k: 300, c: 28 }),
+             tx: IDQ.spring(0, { k: 260, c: 22 }), ty: IDQ.spring(0, { k: 260, c: 22 }), flip: IDQ.spring(0, { k: 260, c: 24 }), out: false };
+  });
+  let order = cards.slice(), W = 600, drag = null;
+  const vt = IDQ.velocityTracker();
+  const top = () => order[0];
+  const say = () => { status.textContent = `카드 ${top().n} / 05`; };
+
+  function throwTop(dir, vx = 0) {
+    const c = top();
+    if (env.reduce()) { recycle(c); return; }
+    c.out = true; c.x.target = dir * W * 1.1; c.x.vel = vx || dir * 1400;
+    c.r.target = dir * 18;
+  }
+  function recycle(c) {
+    order.push(order.shift());
+    c.out = false; c.flip.jump(0);
+    c.x.jump(0); c.r.jump(0); c.tx.jump(0); c.ty.jump(0);
+    c.y.jump(-40); c.s.jump(0.7);         // 맨 뒤에서 살짝 위·작게 시작 → 스프링으로 제자리
+    say();
+  }
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const c = top(); if (c.out) return;
+    drag = { id: e.pointerId, x0: e.clientX - c.x.v, y0: e.clientY - c.y.v, sx: e.clientX, sy: e.clientY, moved: false };
+    vt.reset(); vt.add(e.clientX, e.clientY);
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    const c = top();
+    if (drag && e.pointerId === drag.id) {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+      c.x.jump(e.clientX - drag.x0); c.y.jump((e.clientY - drag.y0) * 0.35);
+      c.r.target = c.x.v * 0.05; vt.add(e.clientX, e.clientY);
+      return;
+    }
+    // PC 모드 + 마우스 호버일 때만 기울기
+    if (env.mode() === 'pc' && e.pointerType === 'mouse' && !env.reduce()) {
+      const b = c.el.getBoundingClientRect();
+      const nx = (e.clientX - (b.left + b.width / 2)) / b.width, ny = (e.clientY - (b.top + b.height / 2)) / b.height;
+      const inside = Math.abs(nx) < 0.7 && Math.abs(ny) < 0.7;
+      c.ty.target = inside ? nx * 14 : 0; c.tx.target = inside ? -ny * 14 : 0;
+    }
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const c = top(), { vx } = vt.get(), moved = drag.moved; drag = null;
+    if (!moved) { c.flip.target = c.flip.target ? 0 : 1; return; }
+    if (Math.abs(c.x.v) > W * 0.22 || Math.abs(vx) > 700) throwTop(Math.sign(c.x.v || vx), vx);
+    else { c.x.target = 0; c.x.vel = vx; c.y.target = 0; c.r.target = 0; }
+  };
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+  stage.addEventListener('pointerleave', () => { const c = top(); c.tx.target = c.ty.target = 0; });
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (!top().out) throwTop(e.key === 'ArrowRight' ? 1 : -1); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const c = top(); c.flip.target = c.flip.target ? 0 : 1; }
+  });
+  stage.addEventListener('modechange', () => cards.forEach(c => { c.tx.target = c.ty.target = 0; }));
+
+  IDQ.loop(dt => {
+    const t = top();
+    const p = Math.min(1, Math.abs(t.x.v) / (W * 0.3));          // 윗카드가 빠지는 만큼 뒤 카드가 올라옴
+    order.forEach((c, i) => {
+      if (i > 0) { const d = Math.max(0, i - p); c.s.target = 1 - d * 0.05; c.y.target = d * 16; c.x.target = 0; c.r.target = 0; }
+      else if (!drag && !c.out) { c.s.target = 1; c.y.target = 0; }
+      if (!(drag && i === 0)) { c.x.step(dt); c.y.step(dt); }
+      c.r.step(dt); c.s.step(dt); c.tx.step(dt); c.ty.step(dt); c.flip.step(dt);
+      if (env.reduce()) { c.s.jump(c.s.target); c.y.jump(c.y.target); }
+      const flip = c.flip.v * 180;
+      c.el.style.transform = `translate3d(${c.x.v}px,${c.y.v}px,0) rotate(${c.r.v}deg) rotateX(${c.tx.v}deg) rotateY(${c.ty.v + flip}deg) scale(${c.s.v})`;
+      c.el.style.zIndex = String(order.length - i);
+      c.el.style.opacity = i > 3 ? '0' : '1';
+    });
+    if (t.out && Math.abs(t.x.v) > W * 0.95) recycle(t);
+  });
+  say();
+  return { resize(w) { W = w; } };
+});
+}
+</script>
+</body>
+</html>
